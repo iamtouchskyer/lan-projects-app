@@ -18,13 +18,18 @@
 .chat-heading { padding: 15px var(--chat-gutter); border-bottom: 1px solid var(--line); }
 .chat-heading h2 { font-size: 18px; }
 .chat-heading p { margin-top: 3px; font-size: 12px; }
+.chat-transcript { position: relative; display: grid; grid-template-rows: minmax(0, 1fr); min-width: 0; min-height: 0; }
 .chat-scroll {
   display: flex;
   flex-direction: column;
-  overflow: auto;
+  min-height: 0; overflow: auto;
   padding: 16px var(--chat-gutter);
 }
 .chat-scroll:focus-visible { outline-offset: -3px; }
+#chat-latest {
+  position: absolute; inset-inline-end: var(--chat-gutter); bottom: 8px;
+  border-radius: 20px; box-shadow: var(--shadow);
+}
 .chat-empty { width: min(100%, 560px); margin: auto; padding: 8px 0; text-align: center; }
 .chat-empty img { display: block; margin: 0 auto 13px; }
 .chat-empty h3 { font-weight: 740; font-size: 25px; letter-spacing: -.03em; }
@@ -33,18 +38,53 @@
 .chat-suggestions button { min-height: 36px; padding-inline: 13px; }
 .messages {
   display: flex; flex-direction: column; gap: 16px;
-  width: min(100%, var(--thread-width)); margin-inline: auto; padding: 0;
+  width: min(100%, var(--thread-width)); margin-inline: auto; padding: 0 0 14px;
   list-style: none;
 }
 .messages:empty { display: none; }
-.message {
+.message.user {
   padding: 12px 15px; border-radius: 12px; white-space: pre-wrap;
   overflow-wrap: anywhere; font-size: 14px; line-height: 1.65;
+  background: var(--tint); align-self: flex-end; max-width: 80%;
 }
-.message.user { background: var(--tint); align-self: flex-end; max-width: 80%; }
-.message.assistant { border: 1px solid var(--line); align-self: stretch; }
-.message.error { background: var(--warn-bg); color: var(--error); }
-.message.tool { align-self: flex-start; background: var(--canvas); color: var(--muted); padding-block: 5px; font-size: 12px; }
+.message.assistant { align-self: stretch; min-width: 0; display: grid; gap: 9px; }
+.turn-progress { color: var(--muted); font-size: 12px; }
+.turn-progress::before {
+  content: ""; display: inline-block; vertical-align: 1px; margin-inline-end: 7px;
+  width: 7px; height: 7px; border-radius: 50%; background: var(--accent);
+}
+.turn-answer { min-width: 0; overflow-wrap: anywhere; font-size: 15px; line-height: 1.66; }
+.turn-answer[data-streaming="true"] { white-space: pre-wrap; }
+.turn-answer :is(h1, h2, h3, h4, h5, h6) { font-size: 1.13em; line-height: 1.36; letter-spacing: -.02em; }
+.turn-answer > :is(h1, h2, h3) { margin-top: 1.12em; }
+.turn-answer > * + * { margin-top: .65em; }
+.turn-answer > :first-child { margin-top: 0; }
+.turn-answer :is(ul, ol) { padding-inline-start: 1.5em; }
+.turn-answer li + li { margin-top: .28em; }
+.turn-answer a[href] { color: var(--accent); text-underline-offset: 3px; }
+.turn-answer code { padding: .08em .28em; border-radius: 4px; background: var(--canvas); font: .9em var(--mono); }
+.turn-answer pre {
+  max-width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px;
+  overflow: auto; background: var(--canvas);
+}
+.turn-answer pre code { padding: 0; background: transparent; }
+.turn-answer blockquote { margin-inline: 0; padding-inline-start: 11px; border-inline-start: 2px solid var(--line); color: var(--muted); }
+.turn-answer table { display: block; max-width: 100%; overflow: auto; border-collapse: collapse; }
+.turn-answer :is(th, td) { border: 1px solid var(--line); text-align: start; padding: 5px 9px; }
+.turn-notice { padding: 7px 10px; border-radius: 7px; background: var(--canvas); color: var(--muted); overflow-wrap: anywhere; }
+.turn-notice[data-state="failed"] { background: var(--warn-bg); color: var(--error); }
+.turn-tools {
+  justify-self: start; min-width: 0; max-width: 100%; border: 1px solid var(--line);
+  border-radius: 9px; background: var(--canvas); color: var(--muted); font-size: 12px;
+}
+.turn-tool-summary { cursor: pointer; min-height: 34px; padding: 7px 10px; overflow-wrap: anywhere; }
+.turn-tool-summary:hover { color: var(--ink); }
+.turn-tool-list { margin: 0; padding: 0 9px 5px; max-height: 180px; overflow-y: auto; list-style: none; }
+.turn-tool-list li {
+  display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: 10px; padding: 5px 0;
+  border-top: 1px solid var(--line); overflow-wrap: anywhere;
+}
+.turn-tool-list [data-state="failed"] { color: var(--error); }
 .compose {
   display: grid; gap: 6px;
   width: min(calc(100% - var(--chat-gutter) * 2), var(--thread-width));

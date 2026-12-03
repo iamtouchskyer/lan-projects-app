@@ -26,5 +26,6 @@ contextBridge.exposeInMainWorld("lan", {
   prompt: (id, text) => ipcRenderer.invoke("lan:prompt", id, text),
   stop: id => ipcRenderer.invoke("lan:stop", id),
   newChat: id => ipcRenderer.invoke("lan:chat:new", id),
+  openChatLink: url => ipcRenderer.invoke("lan:chat:open-link", url),
   onHarness: callback => { ipcRenderer.on("lan:harness", (_event, data) => callback(data)); },
 });

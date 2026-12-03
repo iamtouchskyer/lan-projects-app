@@ -130,20 +130,23 @@
 
           <section id="chat-panel" class="panel chat" hidden aria-labelledby="chat-title">
             <div class="panel-heading chat-heading">
-              <div><h2 id="chat-title" tabindex="-1">DeepSeek Harness</h2><p id="chat-status" class="muted" role="status" data-i18n="connectHarness">连接本机 DSH</p></div>
+              <div><h2 id="chat-title" tabindex="-1">DeepSeek Harness</h2><p id="chat-status" class="muted" data-i18n="connectHarness">连接本机 DSH</p></div>
               <button type="button" id="chat-new" class="secondary" data-i18n="newChat">新会话</button>
             </div>
-            <div id="chat-scroll" class="chat-scroll" tabindex="0" aria-label="任务会话" data-i18n-label="conversation">
-              <div id="chat-empty" class="chat-empty">
-                <img src="../assets/icon.png" height="54" width="54" alt="">
-                <h3 data-i18n="chatEmpty">给这个项目一个任务</h3>
-                <p data-i18n="chatHelp">DeepSeek 可以通过 SSH 查看这个项目在 Studio 上的代码和资料。</p>
-                <div class="chat-suggestions">
-                  <button type="button" class="secondary" data-suggestion="inspectGitPrompt" data-i18n="inspectGit">检查 Git 工作区</button>
-                  <button type="button" class="secondary" data-suggestion="inspectMediaPrompt" data-i18n="inspectMedia">查看已导入资料</button>
+            <div class="chat-transcript">
+              <div id="chat-scroll" class="chat-scroll" role="region" tabindex="0" aria-label="任务会话" data-i18n-label="conversation">
+                <div id="chat-empty" class="chat-empty">
+                  <img src="../assets/icon.png" height="54" width="54" alt="">
+                  <h3 data-i18n="chatEmpty">给这个项目一个任务</h3>
+                  <p data-i18n="chatHelp">DeepSeek 可以通过 SSH 查看这个项目在 Studio 上的代码和资料。</p>
+                  <div class="chat-suggestions">
+                    <button type="button" class="secondary" data-suggestion="inspectGitPrompt" data-i18n="inspectGit">检查 Git 工作区</button>
+                    <button type="button" class="secondary" data-suggestion="inspectMediaPrompt" data-i18n="inspectMedia">查看已导入资料</button>
+                  </div>
                 </div>
+                <ol id="chat-messages" class="messages" role="list"></ol>
               </div>
-              <ol id="chat-messages" class="messages"></ol>
+              <button id="chat-latest" type="button" class="secondary" hidden><span aria-hidden="true">↓</span><span data-i18n="jumpLatest">回到最新</span></button>
             </div>
             <form id="compose" class="compose">
               <label for="prompt" class="sr-only" data-i18n="promptLabel">交给 DeepSeek 的任务</label>

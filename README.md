@@ -14,6 +14,8 @@ Import a local folder from the sidebar, or register an existing workspace in the
 
 The app opens on the project management view with DeepSeek collapsed. The Studio checkout and other Git worktrees, code sync, and media inbox are visible there. **复制项目上下文** copies the selected project's SSH target, remote paths and a read-only Git status command for use in another agent. **DeepSeek 对话** fills the main workspace and keeps the project sidebar available. **返回项目管理** or Escape returns to the management view with the current draft and messages preserved.
 
+Each DeepSeek turn shows its current phase and keeps tool activity in one expandable summary. Reply text appears as the harness sends it. Completed replies use Markdown formatting. Scrolling up pauses automatic scrolling, and **回到最新** (**Jump to latest**) returns to the current reply.
+
 Open **外观与语言** (**Appearance & language**) in the sidebar for the app language and theme. Choose Simplified Chinese or English, and switch between Light, Dark, Botanical Garden, Golden Hour, Ocean Depths, and Midnight Galaxy. Choices take effect immediately and are saved on this Mac, including when Studio is offline.
 
 ## Prepare a LAN host
@@ -42,6 +44,7 @@ Run the clean-profile check, then the live check with an authorized LAN profile 
 ```bash
 node test/fresh.mjs
 node test/appearance.mjs
+node test/chat.mjs
 node test/live.mjs
 ```
 

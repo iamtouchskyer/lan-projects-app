@@ -1,7 +1,7 @@
 import { app, BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, shell } from "electron";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Projects } from "./projects.mjs";
+import { Projects, projectLinkFields } from "./projects.mjs";
 import { Harness } from "./harness.mjs";
 import { Sync, inspectFolder, machineStatus } from "./sync.mjs";
 import { validateWorkspaceDirectory } from "./workspace-copy.mjs";
@@ -24,6 +24,12 @@ function updateRegistry(operation) {
 async function openFolder(path) {
   const error = await shell.openPath(path);
   if (error) throw new Error(error);
+}
+
+function openChatLink(value) {
+  const { dev_url } = projectLinkFields({ dev_url: value });
+  if (!dev_url) throw new Error(t("invalidLink"));
+  return shell.openExternal(dev_url);
 }
 
 async function chooseWorkspace(title, defaultPath, message) {
@@ -90,6 +96,7 @@ function registerActions(projects, sync) {
     prompt: (id, text) => harness.prompt(id, text),
     stop: id => harness.cancel(id),
     "chat:new": id => harness.newChat(id),
+    "chat:open-link": openChatLink,
   };
   registerIPC({ ...actions, ...syncActions(projects, sync) });
 }

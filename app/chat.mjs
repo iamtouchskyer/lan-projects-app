@@ -1,15 +1,8 @@
 import { ipcMessage, t } from "./locale.mjs";
 import { setMessage } from "./view-text.mjs";
+import { ChatTranscript } from "./chat-transcript.mjs";
 
 const $ = id => document.getElementById(id);
-const toolState = { pending: "waiting", in_progress: "running", completed: "complete", failed: "failed" };
-
-function messageText(message) {
-  if (message.label) return t(message.label);
-  if (message.kind !== "tool") return message.text;
-  const status = toolState[message.status];
-  return [message.title || t("toolCall"), status && t(status)].filter(Boolean).join(" · ");
-}
 
 class Chat {
   constructor(api, notice) {
@@ -18,11 +11,14 @@ class Chat {
     this.selected = "";
     this.available = false;
     this.queued = false;
+    this.transcript = new ChatTranscript($("chat-messages"));
     this.wire();
   }
 
   thread(id) {
-    if (!this.conversations.has(id)) this.conversations.set(id, { messages: [], working: false, draft: "" });
+    if (!this.conversations.has(id)) {
+      this.conversations.set(id, { messages: [], active: null, draft: "", following: true, scrollTop: 0 });
+    }
     return this.conversations.get(id);
   }
 
@@ -30,22 +26,42 @@ class Chat {
     this.queued = false;
     const chat = this.thread(this.selected);
     const scroll = $("chat-scroll");
-    const pinned = scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop < 50;
+    const switched = this.transcript.paint(chat.messages);
     $("chat-empty").hidden = chat.messages.length !== 0;
-    const nodes = chat.messages.map(message => {
-      const row = document.createElement("li");
-      row.className = "message " + message.kind;
-      row.textContent = messageText(message);
-      return row;
-    });
-    $("chat-messages").replaceChildren(...nodes);
-    if (pinned) scroll.scrollTop = scroll.scrollHeight;
-    $("prompt").disabled = !this.available || chat.working;
-    $("send").disabled = !this.available || chat.working || !$("prompt").value.trim();
-    $("stop").hidden = !chat.working;
-    $("chat-new").disabled = chat.working || !chat.messages.length;
+    const working = Boolean(chat.active);
+    $("prompt").disabled = !this.available || working;
+    $("send").disabled = !this.available || working || !$("prompt").value.trim();
+    $("send").hidden = working;
+    $("stop").hidden = !working;
+    $("chat-new").disabled = working || !chat.messages.length;
     this.paintDisclosure();
-    setMessage("chat-status", chat.working ? "chatWorking" : this.available ? "harnessReady" : "harnessMissing");
+    setMessage("chat-status", this.available ? "harnessReady" : "harnessMissing");
+    if (!$("chat-panel").hidden) {
+      if (chat.following) scroll.scrollTop = scroll.scrollHeight;
+      else if (switched) scroll.scrollTop = chat.scrollTop;
+    }
+    this.paintLatest(chat);
+  }
+
+  paintLatest(chat) {
+    $("chat-latest").hidden = chat.following || !chat.messages.length;
+  }
+
+  updateScroll() {
+    if ($("chat-panel").hidden) return;
+    const chat = this.thread(this.selected);
+    const scroll = $("chat-scroll");
+    chat.scrollTop = scroll.scrollTop;
+    chat.following = scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop <= 24;
+    this.paintLatest(chat);
+  }
+
+  followLatest() {
+    const chat = this.thread(this.selected);
+    const scroll = $("chat-scroll");
+    chat.following = true;
+    scroll.scrollTop = scroll.scrollHeight;
+    this.paintLatest(chat);
   }
 
   later() {
@@ -60,29 +76,18 @@ class Chat {
       this.thread(this.selected).draft = $("prompt").value;
       this.selected = id;
       $("prompt").value = this.thread(id).draft;
-      $("chat-scroll").scrollTop = 0;
     }
     this.available = found;
     this.paint();
   }
 
   update(event) {
-    const chat = this.thread(event.id);
-    if (event.type === "text") {
-      let message = chat.messages.at(-1);
-      if (message?.kind !== "assistant") {
-        message = { kind: "assistant", text: "" };
-        chat.messages.push(message);
-      }
-      message.text += event.text;
-    } else if (event.type === "tool") {
-      let message = chat.messages.find(item => item.key === event.key);
-      if (!message) {
-        message = { key: event.key, kind: "tool" };
-        chat.messages.push(message);
-      }
-      Object.assign(message, { title: event.title, status: event.status });
-    }
+    const turn = this.thread(event.id).active;
+    if (!turn) return;
+    if (event.type === "text") turn.text += event.text;
+    else if (event.type === "tool") turn.tools.set(event.key, { title: event.title, status: event.status });
+    else return;
+    turn.version++;
     if (event.id === this.selected) this.later();
   }
 
@@ -91,20 +96,24 @@ class Chat {
     const id = this.selected;
     const chat = this.thread(id);
     const text = $("prompt").value.trim();
-    if (!this.available || !text || chat.working) return;
-    chat.messages.push({ kind: "user", text });
-    chat.working = true;
+    if (!this.available || !text || chat.active) return;
+    const started = performance.now();
+    const turn = { kind: "assistant", text: "", tools: new Map(), state: "running", version: 0 };
+    chat.messages.push({ kind: "user", text }, turn);
+    chat.active = turn;
+    chat.following = true;
     chat.draft = $("prompt").value = "";
     this.paint();
     try {
       const result = await this.api.prompt(id, text);
-      if (result.stopReason === "cancelled") {
-        chat.messages.push({ kind: "tool", label: "taskStopped" });
-      }
+      turn.state = result.stopReason === "cancelled" ? "stopped" : turn.text.trim() ? "complete" : "empty";
     } catch (error) {
-      chat.messages.push({ kind: "error", text: ipcMessage(error) });
+      turn.state = "failed";
+      turn.error = ipcMessage(error);
     } finally {
-      chat.working = false;
+      turn.version++;
+      turn.duration = performance.now() - started;
+      chat.active = null;
       if (id === this.selected) {
         this.paint();
         $("prompt").focus({ preventScroll: true });
@@ -133,7 +142,7 @@ class Chat {
 
   paintDisclosure() {
     const open = !$("chat-panel").hidden;
-    const working = this.thread(this.selected).working;
+    const working = Boolean(this.thread(this.selected).active);
     const key = open ? "backToProjects" : "deepseekChat";
     setMessage("chat-toggle-label", key);
     $("chat-running").hidden = !working;
@@ -145,8 +154,10 @@ class Chat {
     $("chat-panel").hidden = !open;
     this.paintDisclosure();
     if (open) {
+      const chat = this.thread(this.selected);
       const scroll = $("chat-scroll");
-      scroll.scrollTop = scroll.scrollHeight;
+      if (chat.following) this.followLatest();
+      else scroll.scrollTop = chat.scrollTop;
       $("chat-title").focus();
     } else {
       $("chat-toggle").focus();
@@ -155,6 +166,17 @@ class Chat {
 
   wire() {
     this.api.onHarness(event => this.update(event));
+    $("chat-scroll").addEventListener("scroll", () => this.updateScroll());
+    $("chat-latest").addEventListener("click", () => {
+      $("chat-scroll").focus({ preventScroll: true });
+      this.followLatest();
+    });
+    $("chat-messages").addEventListener("click", event => {
+      const link = event.target.closest(".turn-answer a[href]");
+      if (!link) return;
+      event.preventDefault();
+      this.api.openChatLink(link.href).catch(error => this.notice(ipcMessage(error)));
+    });
     $("chat-toggle").addEventListener("click", () => this.toggle($("chat-panel").hidden));
     $("chat-panel").addEventListener("keydown", event => {
       if (event.key === "Escape") this.toggle(false);
