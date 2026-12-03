@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, realpath, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Projects } from "../app/projects.mjs";
@@ -72,8 +72,30 @@ async function verifyProjectLinks(firstClient, secondClient, id) {
   await assert.rejects(secondClient.sync.saveProjectLinks(id, { ...saved, deploy_url: "file:///tmp/site" }, saved), /HTTP 或 HTTPS/);
 }
 
+async function verifyCopyDestination(client, id) {
+  const parent = join(scratch, "second");
+  const destination = join(parent, id);
+  await mkdir(destination, { recursive: true });
+  const file = join(destination, "existing.txt");
+  await writeFile(file, "original files\n");
+  await assert.rejects(client.sync.copy(id, parent), /工作副本位置已被占用/);
+  assert.equal(await readFile(file, "utf8"), "original files\n");
+  assert.deepEqual(await readdir(destination), ["existing.txt"]);
+  return client.sync.copy(id, join(scratch, "workspaces"));
+}
+
+async function verifyExistingClone(id, checkout, connection) {
+  const { sync } = await client("relink", connection);
+  const file = join(checkout, "README.md");
+  await writeFile(file, "uncommitted source\n");
+  assert.equal(await sync.copy(id, join(checkout, "..")), await realpath(checkout));
+  assert.equal((await sync.describe(id)).dirty, true);
+  assert.equal(await readFile(file, "utf8"), "uncommitted source\n");
+}
+
 const a = await client("a");
-const b = await client("b", { ...server, ssh: ssh.split("@").at(-1) });
+const alternative = { ...server, ssh: ssh.split("@").at(-1) };
+const b = await client("b", alternative);
 const source = join(scratch, "original");
 await mkdir(source);
 await git(source, ["init", "--initial-branch=main"]);
@@ -82,7 +104,7 @@ const first = await a.sync.share(source, "verification-project", "Verification P
 assert.equal(first.commit, initial);
 assert.equal((await b.projects.load()).projects[0].name, "Verification Project");
 assert.equal((await b.sync.describe(first.id)).copy, false);
-const checkout = await b.sync.copy(first.id, join(scratch, "second"));
+const checkout = await verifyCopyDestination(b, first.id);
 assert.equal(await readFile(join(checkout, "README.md"), "utf8"), "from first client\n");
 assert.equal((await b.sync.describe(first.id)).same, true);
 
@@ -103,11 +125,11 @@ await commit(checkout, "diverged second\n", "Diverge second");
 await assert.rejects(b.sync.change(first.id, "push"), /(fetch first|non-fast-forward|rejected)/);
 await assert.rejects(b.sync.change(first.id, "pull"), /(fast-forward|fast forward)/);
 assert.equal(await readFile(join(checkout, "README.md"), "utf8"), "diverged second\n");
-await writeFile(join(checkout, "README.md"), "uncommitted source\n");
+await verifyExistingClone(first.id, checkout, alternative);
 await assert.rejects(b.sync.change(first.id, "pull"), /本机修改/);
 assert.equal(await readFile(join(checkout, "README.md"), "utf8"), "uncommitted source\n");
 
 const host = await machineStatus(server);
 assert(host.name && Number.isFinite(host.freeGiB) && host.freeGiB > 0);
 await verifyFolderImport(a, b);
-console.log("Studio: onboarding with links, shared link editing, stale edit protection, and Git sync verified.");
+console.log("Studio: project links, Git sync, occupied directory protection, and same-origin relinking verified.");

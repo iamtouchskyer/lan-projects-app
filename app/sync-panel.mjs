@@ -60,8 +60,9 @@ export class SyncPanel {
       }
       return result !== "";
     } catch (error) {
-      if (this.selected() === id) actionFeedback(error.message);
-      else this.notify(error.message);
+      const message = error.message.replace(/^Error invoking remote method 'lan:[^']+': Error: /, "");
+      if (this.selected() === id) actionFeedback(message);
+      else this.notify(message);
       return false;
     } finally {
       button.disabled = false;
@@ -137,7 +138,7 @@ export class SyncPanel {
 
   wire() {
     for (const [button, call, complete] of [
-      ["sync-copy", this.api.syncCopy, "已创建 Git 工作副本。"],
+      ["sync-copy", this.api.syncCopy, "Git 工作副本已连接。"],
       ["sync-pull", this.api.syncPull, "拉取完成。"],
       ["sync-push", this.api.syncPush, "已推送提交。其他机器可以拉取。"],
       ["sync-open", this.api.syncOpen, "工作副本已打开。"],

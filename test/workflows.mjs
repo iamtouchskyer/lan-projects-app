@@ -75,6 +75,26 @@ async function clone(client, parent) {
   return join(parent, projectId);
 }
 
+async function inboxCopy(client) {
+  const inbox = join(client.home, "LAN-Inbox");
+  const destination = join(inbox, projectId);
+  await mkdir(destination, { recursive: true });
+  const file = join(destination, "lecture.txt");
+  await writeFile(file, "local course material\n");
+  await client.app.evaluate(({ dialog }, folder) => {
+    dialog.showOpenDialog = async (window, options) => {
+      globalThis.syncDialogDefault = options.defaultPath;
+      return { canceled: false, filePaths: [folder] };
+    };
+  }, inbox);
+  await button(client, "同步到本机").click();
+  const feedback = client.page.locator("#sync-feedback");
+  await feedback.filter({ hasText: /^这个位置和资料收件箱重叠/ }).waitFor();
+  assert.equal(await client.app.evaluate(() => globalThis.syncDialogDefault), join(client.home, "LAN-Workspaces"));
+  assert.deepEqual(await readdir(destination), ["lecture.txt"]);
+  assert.equal(await readFile(file, "utf8"), "local course material\n");
+}
+
 async function commit(path, contents) {
   await writeFile(join(path, "README.md"), contents);
   await git(path, ["add", "README.md"]);
@@ -90,6 +110,7 @@ async function gitWorkflow(a, b) {
   assert.deepEqual(await readdir(plain), ["README.md"]);
   await button(b, "Audit project").waitFor({ timeout: 30000 });
   await button(b, "Audit project").click();
+  await inboxCopy(a);
   const first = await clone(a, join(local, "clones-a"));
   const second = await clone(b, join(local, "clones-b"));
   const revision = await commit(first, "first client update\n");
@@ -109,7 +130,7 @@ async function gitWorkflow(a, b) {
   await rename(second, join(local, "moved-checkout"));
   await button(b, "刷新").click();
   assert.equal(await readFile(join(await clone(b, join(local, "recovered-b")), "README.md"), "utf8"), "first client update\n");
-  console.log("App UI: both clients, automatic discovery, clone, push, dirty pull protection, pull, Studio update, moved clone recovered.");
+  console.log("App UI: both clients, default code folder, inbox protection, clone, push, dirty pull protection, pull, Studio update, moved clone recovered.");
 }
 
 async function committedProject(client) {

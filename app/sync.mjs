@@ -1,10 +1,11 @@
 import { createHash, randomUUID } from "node:crypto";
 import { lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
-import { homedir, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { dirname, join, posix } from "node:path";
 import { parse, stringify } from "smol-toml";
 import { environment, quote, run } from "./process.mjs";
 import { projectLinkFields, remote } from "./projects.mjs";
+import { copyWorkspace, workspacesDirectory } from "./workspace-copy.mjs";
 
 const gitEnvironment = {
   ...environment,
@@ -192,16 +193,14 @@ export class Sync {
     }
   }
 
-  copy(id, parent = join(homedir(), "LAN-Workspaces")) {
+  copy(id, folder = workspacesDirectory) {
     return this.operation(id, async () => {
-      const { server } = await this.projects.config();
+      const { server, profile } = await this.projects.config();
       const project = this.projects.get(id);
       if (await this.local(server, project)) throw new Error("这个项目已有本机工作副本。");
-      const destination = join(parent, project.id);
-      await mkdir(parent, { recursive: true });
-      await git(null, ["clone", "--branch", project.defaultBranch, "--", origin(project, server), destination], true);
-      await this.remember(server, project, destination);
-      return destination;
+      const path = await copyWorkspace(folder, project, profile.inboxes, origin(project, server), git);
+      await this.remember(server, project, path);
+      return path;
     });
   }
 
