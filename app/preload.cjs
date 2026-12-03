@@ -1,0 +1,27 @@
+const { contextBridge, ipcRenderer } = require("electron");
+
+contextBridge.exposeInMainWorld("lan", {
+  machine: () => ipcRenderer.invoke("lan:machine"),
+  syncStatus: id => ipcRenderer.invoke("lan:sync:status", id),
+  syncCopy: id => ipcRenderer.invoke("lan:sync:copy", id),
+  syncPull: id => ipcRenderer.invoke("lan:sync:pull", id),
+  syncPush: id => ipcRenderer.invoke("lan:sync:push", id),
+  syncStudio: id => ipcRenderer.invoke("lan:sync:studio", id),
+  syncOpen: id => ipcRenderer.invoke("lan:sync:open", id),
+  shareChoose: () => ipcRenderer.invoke("lan:share:select"),
+  sharePublish: (id, title, links) => ipcRenderer.invoke("lan:share:publish", id, title, links),
+  settings: () => ipcRenderer.invoke("lan:settings"),
+  list: () => ipcRenderer.invoke("lan:list"),
+  connect: settings => ipcRenderer.invoke("lan:connect", settings),
+  status: id => ipcRenderer.invoke("lan:status", id),
+  copyContext: id => ipcRenderer.invoke("lan:copy-context", id),
+  preview: (id, kind, copy) => ipcRenderer.invoke("lan:preview", id, kind, copy),
+  saveProjectLinks: (id, fields, expected) => ipcRenderer.invoke("lan:project-links:save", id, fields, expected),
+  inbox: id => ipcRenderer.invoke("lan:inbox", id),
+  enroll: (id, reclaim) => ipcRenderer.invoke("lan:enroll", id, reclaim),
+  importNow: id => ipcRenderer.invoke("lan:import", id),
+  prompt: (id, text) => ipcRenderer.invoke("lan:prompt", id, text),
+  stop: id => ipcRenderer.invoke("lan:stop", id),
+  newChat: id => ipcRenderer.invoke("lan:chat:new", id),
+  onHarness: callback => { ipcRenderer.on("lan:harness", (_event, data) => callback(data)); },
+});
