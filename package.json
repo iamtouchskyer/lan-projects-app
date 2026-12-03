@@ -1,7 +1,7 @@
 {
   "name": "lan-projects",
   "productName": "LAN Projects",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "private": true,
   "description": "A desktop workspace for projects hosted on the LAN",
   "main": "app/main.mjs",

@@ -43,14 +43,14 @@
 }
 .message.user { background: var(--tint); align-self: flex-end; max-width: 80%; }
 .message.assistant { border: 1px solid var(--line); align-self: stretch; }
-.message.error { background: #fdf2ed; color: var(--error); }
+.message.error { background: var(--warn-bg); color: var(--error); }
 .message.tool { align-self: flex-start; background: var(--canvas); color: var(--muted); padding-block: 5px; font-size: 12px; }
 .compose {
   display: grid; gap: 6px;
   width: min(calc(100% - var(--chat-gutter) * 2), var(--thread-width));
   margin: 5px auto 20px; padding: 10px 12px;
-  border: 1px solid #cfd7eb; border-radius: 14px; background: #fafbfe;
-  box-shadow: 0 4px 16px #222d5310;
+  border: 1px solid var(--control-line); border-radius: 14px; background: var(--input);
+  box-shadow: var(--shadow);
 }
 .compose textarea {
   min-height: 70px; max-height: min(174px, 30dvh); width: 100%; padding: 6px 4px;

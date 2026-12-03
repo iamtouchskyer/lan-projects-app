@@ -1,3 +1,5 @@
+import { ipcMessage, language, t } from "./locale.mjs";
+
 const $ = id => document.getElementById(id);
 const fields = ["dev_url", "deploy_url", "deploy_label", "dev_entry"];
 
@@ -15,14 +17,14 @@ function accessLink(kind, label, title, url) {
   link.href = url;
   link.dataset.open = kind;
   link.className = "mono";
-  link.setAttribute("aria-label", "打开" + label);
+  link.setAttribute("aria-label", t("openLink", { label }));
   link.textContent = url;
   const copy = document.createElement("button");
   copy.type = "button";
   copy.className = "quiet";
   copy.dataset.copy = kind;
-  copy.setAttribute("aria-label", "复制" + label + "地址");
-  copy.textContent = "复制";
+  copy.setAttribute("aria-label", t("copyAddress", { label }));
+  copy.textContent = t("copy");
   body.append(caption, link);
   row.append(body, copy);
   return row;
@@ -51,9 +53,9 @@ function wireEditor(api, selected, refresh, notify) {
       await api.saveProjectLinks(editing.id, readProjectLinks("edit"), editing.links);
       dialog.close();
       await refresh(editing.id);
-      notify("项目链接已保存到 Studio。");
+      notify(t("linksSaved"));
     } catch (error) {
-      message.textContent = error.message;
+      message.textContent = ipcMessage(error);
       message.hidden = false;
     } finally {
       save.disabled = $("links-close").disabled = false;
@@ -68,9 +70,9 @@ function wireAccessLinks(api, selected, notify) {
     event.preventDefault();
     try {
       await api.preview(selected().id, control.dataset.open || control.dataset.copy, Boolean(control.dataset.copy));
-      if (control.dataset.copy) notify("访问地址已复制。");
+      if (control.dataset.copy) notify(t("copiedLink"));
     } catch (error) {
-      notify(error.message);
+      notify(ipcMessage(error));
     }
   });
 }
@@ -81,13 +83,13 @@ export function projectLinksPanel(api, selected, refresh, notify) {
   wireAccessLinks(api, selected, notify);
   return {
     paint(links) {
-      const signature = JSON.stringify(links);
+      const signature = JSON.stringify([language, links]);
       if (signature === rendered) return;
       rendered = signature;
       const { dev_url, deploy_url, deploy_label, dev_entry } = links;
       const rows = [];
-      if (dev_url) rows.push(accessLink("dev", "开发预览", "开发预览", dev_url));
-      if (deploy_url) rows.push(accessLink("deploy", deploy_label || "部署", deploy_label || "部署地址", deploy_url));
+      if (dev_url) rows.push(accessLink("dev", t("devPreview"), t("devPreview"), dev_url));
+      if (deploy_url) rows.push(accessLink("deploy", deploy_label || t("deployment"), deploy_label || t("deployUrl"), deploy_url));
       $("access-links").replaceChildren(...rows);
       $("access-empty").hidden = Boolean(rows.length);
       $("development-entry").hidden = !dev_entry;

@@ -6,38 +6,43 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'">
   <title>LAN Projects</title>
   <link rel="icon" href="../assets/icon.png">
+  <link rel="stylesheet" href="themes.css">
   <link rel="stylesheet" href="app.css">
   <link rel="stylesheet" href="chat.css">
+  <link rel="stylesheet" href="appearance.css">
   <script type="module" src="renderer.mjs"></script>
 </head>
 <body>
   <header class="titlebar" aria-hidden="true">LAN Projects</header>
   <div class="shell">
-    <aside class="sidebar" aria-label="项目导航">
+    <aside class="sidebar" aria-label="项目导航" data-i18n-label="navProjects">
       <div class="brand">
         <img src="../assets/icon.png" width="32" height="32" alt="">
-        <div><strong>LAN Projects</strong><small>项目工作台</small></div>
+        <div><strong>LAN Projects</strong><small data-i18n="workspace">项目工作台</small></div>
       </div>
-      <div class="nav-title"><span>项目</span><button id="refresh" type="button" class="quiet" title="重新读取项目登记表">刷新</button></div>
-      <nav id="projects" aria-label="局域网项目"><p class="nav-empty">正在读取登记表…</p></nav>
-      <button id="share-open" type="button" class="secondary share-button" disabled>导入本机文件夹 <span aria-hidden="true">＋</span></button>
+      <div class="nav-title"><span data-i18n="projects">项目</span><button id="refresh" type="button" class="quiet" title="重新读取项目登记表" data-i18n-title="refreshTitle" data-i18n="refresh">刷新</button></div>
+      <nav id="projects" aria-label="局域网项目" data-i18n-label="lanProjects"><p class="nav-empty" data-i18n="readingRegistry">正在读取登记表…</p></nav>
+      <button id="share-open" type="button" class="secondary share-button" disabled><span data-i18n="importFolder">导入本机文件夹</span> <span aria-hidden="true">＋</span></button>
       <div class="connection">
-        <div class="connection-status"><i id="connection-dot" class="dot"></i><strong id="connection-label" role="status">正在连接</strong></div>
+        <div class="connection-status"><i id="connection-dot" class="dot"></i><strong id="connection-label" role="status" data-i18n="connecting">正在连接</strong></div>
         <span class="mono" id="server-address">Studio</span>
         <dl id="machine-status" class="machine-status" hidden>
-          <div><dt>主机</dt><dd id="machine-name"></dd></div>
-          <div><dt>可用磁盘</dt><dd id="machine-free"></dd></div>
-          <div><dt>1 分钟负载</dt><dd id="machine-load"></dd></div>
+          <div><dt data-i18n="host">主机</dt><dd id="machine-name"></dd></div>
+          <div><dt data-i18n="disk">可用磁盘</dt><dd id="machine-free"></dd></div>
+          <div><dt data-i18n="load">1 分钟负载</dt><dd id="machine-load"></dd></div>
         </dl>
-        <button id="settings-open" type="button" class="secondary">连接设置</button>
+        <div class="connection-controls">
+          <button id="settings-open" type="button" class="secondary" data-i18n="connectionSettings">连接设置</button>
+          <button id="appearance-open" type="button" class="secondary" data-i18n="appearance">外观与语言</button>
+        </div>
       </div>
     </aside>
 
     <main>
       <section id="no-project" class="empty" aria-labelledby="empty-heading">
-        <h1 id="empty-heading">连接局域网项目</h1>
-        <p id="empty-message">正在读取 Studio 上的项目登记表。</p>
-        <button type="button" id="empty-settings" class="secondary">打开连接设置</button>
+        <h1 id="empty-heading" data-i18n="connectProjects">连接局域网项目</h1>
+        <p id="empty-message" data-i18n="readingStudio">正在读取 Studio 上的项目登记表。</p>
+        <button type="button" id="empty-settings" class="secondary" data-i18n="openConnection">打开连接设置</button>
       </section>
 
       <section id="project" class="project" hidden aria-labelledby="project-title">
@@ -48,9 +53,9 @@
           </div>
           <div class="project-actions">
             <button type="button" id="chat-toggle" class="secondary" aria-expanded="false" aria-controls="chat-panel">
-              <span id="chat-toggle-label">DeepSeek 对话</span><span id="chat-running" class="dot" data-state="online" title="任务进行中" aria-hidden="true" hidden></span>
+              <span id="chat-toggle-label" data-i18n="deepseekChat">DeepSeek 对话</span><span id="chat-running" class="dot" data-state="online" title="任务进行中" data-i18n-title="taskRunning" aria-hidden="true" hidden></span>
             </button>
-            <button type="button" id="preview" class="primary"><span id="preview-label">打开开发页面</span> <span aria-hidden="true">↗</span></button>
+            <button type="button" id="preview" class="primary"><span id="preview-label" data-i18n="openDev">打开开发页面</span> <span aria-hidden="true">↗</span></button>
           </div>
         </header>
 
@@ -58,66 +63,66 @@
           <div class="details">
             <section class="panel project-links" aria-labelledby="access-title">
               <div class="panel-heading">
-                <h2 id="access-title">访问入口</h2>
-                <button id="links-edit" class="secondary" type="button">编辑链接</button>
+                <h2 id="access-title" data-i18n="access">访问入口</h2>
+                <button id="links-edit" class="secondary" type="button" data-i18n="editLinks">编辑链接</button>
               </div>
               <div class="access-list" id="access-links"></div>
-              <p id="access-empty" class="small muted" hidden>暂无登记的访问地址。</p>
+              <p id="access-empty" class="small muted" hidden data-i18n="noAccess">暂无登记的访问地址。</p>
               <dl class="paths" id="development-entry" hidden>
-                <div><dt>开发入口文件或命令</dt><dd id="dev-entry" class="mono"></dd></div>
+                <div><dt data-i18n="devEntry">开发入口文件或命令</dt><dd id="dev-entry" class="mono"></dd></div>
               </dl>
             </section>
             <section class="panel summary" aria-labelledby="git-title">
-              <div class="panel-heading"><h2 id="git-title">远程工作区</h2><span id="git-state" class="pill">加载中</span></div>
+              <div class="panel-heading"><h2 id="git-title" data-i18n="studioWorkspace">远程工作区</h2><span id="git-state" class="pill" data-i18n="loading">加载中</span></div>
               <dl class="facts">
-                <div><dt>分支</dt><dd id="branch" class="mono">—</dd></div>
-                <div><dt>提交</dt><dd id="commit" class="mono">—</dd></div>
-                <div><dt>最近提交</dt><dd id="commit-date" class="mono">—</dd></div>
+                <div><dt data-i18n="branch">分支</dt><dd id="branch" class="mono">—</dd></div>
+                <div><dt data-i18n="commit">提交</dt><dd id="commit" class="mono">—</dd></div>
+                <div><dt data-i18n="latestCommit">最近提交</dt><dd id="commit-date" class="mono">—</dd></div>
               </dl>
               <dl class="paths">
-                <div id="commit-details" hidden><dt>提交说明</dt><dd id="commit-subject"></dd></div>
-                <div><dt>工作区目录</dt><dd id="workspace-path" class="mono"></dd></div>
-                <div><dt>私有 Git</dt><dd id="git-origin" class="mono"></dd></div>
+                <div id="commit-details" hidden><dt data-i18n="commitMessage">提交说明</dt><dd id="commit-subject"></dd></div>
+                <div><dt data-i18n="workspacePath">工作区目录</dt><dd id="workspace-path" class="mono"></dd></div>
+                <div><dt data-i18n="privateGit">私有 Git</dt><dd id="git-origin" class="mono"></dd></div>
               </dl>
               <div class="panel-actions">
-                <button id="copy-context" type="button" class="secondary" title="复制 SSH 地址、路径、访问链接和 Git 状态命令">复制项目上下文</button>
-                <button id="sync-studio" type="button" class="quiet">更新 Studio 工作区</button>
+                <button id="copy-context" type="button" class="secondary" title="复制 SSH 地址、路径、访问链接和 Git 状态命令" data-i18n-title="copyContextTitle" data-i18n="copyContext">复制项目上下文</button>
+                <button id="sync-studio" type="button" class="quiet" data-i18n="updateStudio">更新 Studio 工作区</button>
               </div>
               <section id="worktrees-panel" class="worktrees" aria-labelledby="worktrees-title" hidden>
-                <h3 id="worktrees-title">其他 Git 工作树</h3>
+                <h3 id="worktrees-title" data-i18n="worktrees">其他 Git 工作树</h3>
                 <ul id="worktrees"></ul>
               </section>
             </section>
 
             <section class="panel copy-panel" aria-labelledby="sync-title">
-              <div class="panel-heading"><h2 id="sync-title">本机工作副本</h2><span id="sync-state" class="pill">加载中</span></div>
+              <div class="panel-heading"><h2 id="sync-title" data-i18n="localCopy">本机工作副本</h2><span id="sync-state" class="pill" data-i18n="loading">加载中</span></div>
               <p id="sync-info" class="small muted"></p>
               <p id="sync-path" class="mono path" hidden></p>
               <div id="copy-actions" class="panel-actions" hidden>
-                <button id="sync-copy" type="button" class="secondary">同步到本机</button>
+                <button id="sync-copy" type="button" class="secondary" data-i18n="syncLocal">同步到本机</button>
               </div>
               <div id="sync-actions" class="panel-actions" hidden>
-                <button id="sync-pull" type="button" class="secondary">拉取</button>
-                <button id="sync-push" type="button" class="secondary">推送提交</button>
-                <button id="sync-open" type="button" class="quiet">打开</button>
+                <button id="sync-pull" type="button" class="secondary" data-i18n="pull">拉取</button>
+                <button id="sync-push" type="button" class="secondary" data-i18n="push">推送提交</button>
+                <button id="sync-open" type="button" class="quiet" data-i18n="open">打开</button>
               </div>
               <p id="sync-feedback" class="small muted" role="status" hidden></p>
             </section>
 
             <section class="panel inbox" aria-labelledby="inbox-title">
-              <div class="panel-heading"><h2 id="inbox-title">资料收件箱</h2><span id="inbox-count" class="pill">—</span></div>
+              <div class="panel-heading"><h2 id="inbox-title" data-i18n="mediaInbox">资料收件箱</h2><span id="inbox-count" class="pill">—</span></div>
               <dl class="paths">
-                <div><dt>Studio 资料目录 · <span id="media-count">—</span></dt><dd id="media-path" class="mono"></dd></div>
-                <div id="inbox-location" hidden><dt>本机收件箱</dt><dd id="inbox-path" class="mono"></dd></div>
+                <div><dt><span data-i18n="studioMedia">Studio 资料目录</span> · <span id="media-count">—</span></dt><dd id="media-path" class="mono"></dd></div>
+                <div id="inbox-location" hidden><dt data-i18n="localInbox">本机收件箱</dt><dd id="inbox-path" class="mono"></dd></div>
               </dl>
               <p id="inbox-policy" class="muted"></p>
               <div class="panel-actions" id="inbox-active" hidden>
-                <button type="button" id="inbox-open" class="secondary">打开文件夹</button>
-                <button type="button" id="inbox-import" class="quiet">立即导入</button>
+                <button type="button" id="inbox-open" class="secondary" data-i18n="openFolder">打开文件夹</button>
+                <button type="button" id="inbox-import" class="quiet" data-i18n="importNow">立即导入</button>
               </div>
               <div id="inbox-inactive" hidden>
-                <label class="checkbox"><input type="checkbox" id="reclaim"> 校验后清理收件箱原件</label>
-                <button id="inbox-enroll" type="button" class="secondary">启用本机收件箱</button>
+                <label class="checkbox"><input type="checkbox" id="reclaim"> <span data-i18n="reclaim">校验后清理收件箱原件</span></label>
+                <button id="inbox-enroll" type="button" class="secondary" data-i18n="enableInbox">启用本机收件箱</button>
               </div>
               <p id="inbox-message" class="small" role="status" hidden></p>
             </section>
@@ -125,28 +130,28 @@
 
           <section id="chat-panel" class="panel chat" hidden aria-labelledby="chat-title">
             <div class="panel-heading chat-heading">
-              <div><h2 id="chat-title" tabindex="-1">DeepSeek Harness</h2><p id="chat-status" class="muted" role="status">连接本机 DSH</p></div>
-              <button type="button" id="chat-new" class="secondary">新会话</button>
+              <div><h2 id="chat-title" tabindex="-1">DeepSeek Harness</h2><p id="chat-status" class="muted" role="status" data-i18n="connectHarness">连接本机 DSH</p></div>
+              <button type="button" id="chat-new" class="secondary" data-i18n="newChat">新会话</button>
             </div>
-            <div id="chat-scroll" class="chat-scroll" tabindex="0" aria-label="任务会话">
+            <div id="chat-scroll" class="chat-scroll" tabindex="0" aria-label="任务会话" data-i18n-label="conversation">
               <div id="chat-empty" class="chat-empty">
                 <img src="../assets/icon.png" height="54" width="54" alt="">
-                <h3>给这个项目一个任务</h3>
-                <p>DeepSeek 可以通过 SSH 查看这个项目在 Studio 上的代码和资料。</p>
+                <h3 data-i18n="chatEmpty">给这个项目一个任务</h3>
+                <p data-i18n="chatHelp">DeepSeek 可以通过 SSH 查看这个项目在 Studio 上的代码和资料。</p>
                 <div class="chat-suggestions">
-                  <button type="button" class="secondary" data-suggestion="检查当前 LAN 项目的 Git 分支和工作区状态，只读检查。">检查 Git 工作区</button>
-                  <button type="button" class="secondary" data-suggestion="通过 SSH 查看该项目最近导入的资料，只读列出文件名和大小。">查看已导入资料</button>
+                  <button type="button" class="secondary" data-suggestion="inspectGitPrompt" data-i18n="inspectGit">检查 Git 工作区</button>
+                  <button type="button" class="secondary" data-suggestion="inspectMediaPrompt" data-i18n="inspectMedia">查看已导入资料</button>
                 </div>
               </div>
               <ol id="chat-messages" class="messages"></ol>
             </div>
             <form id="compose" class="compose">
-              <label for="prompt" class="sr-only">交给 DeepSeek 的任务</label>
-              <textarea id="prompt" placeholder="输入你想交给 DeepSeek 的任务…" rows="3"></textarea>
+              <label for="prompt" class="sr-only" data-i18n="promptLabel">交给 DeepSeek 的任务</label>
+              <textarea id="prompt" placeholder="输入你想交给 DeepSeek 的任务…" data-i18n-placeholder="promptPlaceholder" rows="3"></textarea>
               <div class="compose-actions">
-                <span class="key-tip">⌘ ↵ 发送</span>
-                <button id="stop" type="button" class="secondary" hidden>停止</button>
-                <button id="send" type="submit" class="primary">发送</button>
+                <span class="key-tip" data-i18n="sendShortcut">⌘ ↵ 发送</span>
+                <button id="stop" type="button" class="secondary" hidden data-i18n="stop">停止</button>
+                <button id="send" type="submit" class="primary" data-i18n="send">发送</button>
               </div>
             </form>
           </section>
@@ -155,57 +160,72 @@
     </main>
   </div>
 
+  <dialog id="appearance" aria-labelledby="appearance-title">
+    <form>
+      <div class="panel-heading"><h2 id="appearance-title" data-i18n="appearance">外观与语言</h2><button id="appearance-close" type="button" class="quiet" data-i18n="close">关闭</button></div>
+      <label for="app-language" data-i18n="language">界面语言</label>
+      <select id="app-language">
+        <option value="zh-CN" lang="zh-CN">简体中文</option>
+        <option value="en" lang="en">English</option>
+      </select>
+      <fieldset class="theme-options">
+        <legend data-i18n="theme">主题</legend>
+        <div class="theme-grid" id="theme-grid"></div>
+      </fieldset>
+      <p class="small" id="appearance-message" role="status" hidden></p>
+    </form>
+  </dialog>
   <dialog id="settings" aria-labelledby="settings-title">
     <form id="settings-form">
-      <div class="panel-heading"><h2 id="settings-title">连接设置</h2><button id="settings-close" type="button" class="quiet">关闭</button></div>
-      <label for="ssh">SSH 地址</label>
+      <div class="panel-heading"><h2 id="settings-title" data-i18n="connectionSettings">连接设置</h2><button id="settings-close" type="button" class="quiet" data-i18n="close">关闭</button></div>
+      <label for="ssh" data-i18n="ssh">SSH 地址</label>
       <input id="ssh" class="mono" placeholder="user@studio.local" required spellcheck="false">
-      <label for="registry">远端项目登记表</label>
+      <label for="registry" data-i18n="registry">远端项目登记表</label>
       <input id="registry" class="mono" placeholder="/path/to/registry.toml" required spellcheck="false">
-      <label for="dsh">DSH 路径（可选）</label>
-      <input id="dsh" class="mono" placeholder="自动寻找本机安装的 dsh" spellcheck="false">
-      <p class="small muted">使用这台电脑已授权的 SSH 密钥和已有 DeepSeek 登录。</p>
-      <label for="workspace-directory">本机工作副本目录</label>
+      <label for="dsh" data-i18n="dshPath">DSH 路径（可选）</label>
+      <input id="dsh" class="mono" placeholder="自动寻找本机安装的 dsh" data-i18n-placeholder="findDsh" spellcheck="false">
+      <p class="small muted" data-i18n="connectionHelp">使用这台电脑已授权的 SSH 密钥和已有 DeepSeek 登录。</p>
+      <label for="workspace-directory" data-i18n="localWorkspaceDir">本机工作副本目录</label>
       <div class="folder-field">
         <input id="workspace-directory" class="mono" placeholder="~/LAN-Workspaces" aria-describedby="workspace-help" spellcheck="false">
-        <button id="workspace-choose" type="button" class="secondary">选择文件夹</button>
+        <button id="workspace-choose" type="button" class="secondary" data-i18n="chooseFolder">选择文件夹</button>
       </div>
-      <p class="small muted" id="workspace-help">每次同步都从此目录打开。留空恢复默认目录。</p>
+      <p class="small muted" id="workspace-help" data-i18n="workspaceHelp">每次同步都从此目录打开。留空恢复默认目录。</p>
       <p id="settings-message" class="small" role="status" hidden></p>
-      <button id="connect" type="submit" class="primary">连接并保存</button>
+      <button id="connect" type="submit" class="primary" data-i18n="connectSave">连接并保存</button>
     </form>
   </dialog>
   <dialog id="share" aria-labelledby="share-title-heading">
     <form id="share-form">
-      <div class="panel-heading"><h2 id="share-title-heading">导入本机文件夹</h2><button id="share-close" type="button" class="quiet">关闭</button></div>
-      <button id="share-choose" type="button" class="secondary">选择文件夹</button>
-      <p class="mono small" id="share-source" hidden></p>
-      <label for="share-title">显示名称</label><input id="share-title" maxlength="80" required>
-      <label for="share-id">项目 ID</label><input id="share-id" class="mono" maxlength="60" placeholder="my-project" required spellcheck="false">
+      <div class="panel-heading"><h2 id="share-title-heading" data-i18n="importFolder">导入本机文件夹</h2><button id="share-close" type="button" class="quiet" data-i18n="close">关闭</button></div>
+      <button id="share-choose" type="button" class="secondary" data-i18n="chooseFolder">选择文件夹</button>
+      <p class="mono small" id="share-source" hidden><span id="share-path"></span><br><span id="share-version"></span></p>
+      <label for="share-title" data-i18n="displayName">显示名称</label><input id="share-title" maxlength="80" required>
+      <label for="share-id" data-i18n="projectId">项目 ID</label><input id="share-id" class="mono" maxlength="60" placeholder="my-project" required spellcheck="false">
       <details class="link-options" id="share-links">
-        <summary>访问链接（可选）</summary>
+        <summary data-i18n="optionalLinks">访问链接（可选）</summary>
         <div class="site-fields">
-          <label for="share-dev_url">开发预览</label><input id="share-dev_url" type="url" placeholder="http://studio.local:8765/" spellcheck="false">
-          <label for="share-deploy_url">部署地址</label><input id="share-deploy_url" type="url" placeholder="https://…" spellcheck="false">
-          <label for="share-deploy_label">部署名称</label><input id="share-deploy_label" placeholder="团队主页">
-          <label for="share-dev_entry">开发入口文件或命令</label><input id="share-dev_entry" placeholder="index.html 或 npm run dev" spellcheck="false">
+          <label for="share-dev_url" data-i18n="devPreview">开发预览</label><input id="share-dev_url" type="url" placeholder="http://studio.local:8765/" spellcheck="false">
+          <label for="share-deploy_url" data-i18n="deployUrl">部署地址</label><input id="share-deploy_url" type="url" placeholder="https://…" spellcheck="false">
+          <label for="share-deploy_label" data-i18n="deployName">部署名称</label><input id="share-deploy_label" placeholder="团队主页" data-i18n-placeholder="deployPlaceholder">
+          <label for="share-dev_entry" data-i18n="devEntry">开发入口文件或命令</label><input id="share-dev_entry" placeholder="index.html 或 npm run dev" data-i18n-placeholder="devEntryPlaceholder" spellcheck="false">
         </div>
       </details>
-      <p id="share-mode" class="small muted">Studio 会为这个文件夹创建私有 Git 仓库和远程工作区。</p>
+      <p id="share-mode" class="small muted" data-i18n="importHelp">Studio 会为这个文件夹创建私有 Git 仓库和远程工作区。</p>
       <p id="share-message" class="small" role="status" hidden></p>
-      <button id="share-submit" type="submit" class="primary" disabled>导入到 Studio</button>
+      <button id="share-submit" type="submit" class="primary" disabled data-i18n="importStudio">导入到 Studio</button>
     </form>
   </dialog>
   <dialog id="links-dialog" aria-labelledby="links-title">
     <form id="links-form">
-      <div class="panel-heading"><h2 id="links-title">编辑访问链接</h2><button id="links-close" type="button" class="quiet">关闭</button></div>
-      <label for="edit-dev_url">开发预览</label><input id="edit-dev_url" type="url" placeholder="http://studio.local:8765/" spellcheck="false">
-      <label for="edit-deploy_url">部署地址</label><input id="edit-deploy_url" type="url" placeholder="https://…" spellcheck="false">
-      <label for="edit-deploy_label">部署名称</label><input id="edit-deploy_label" placeholder="团队主页">
-      <label for="edit-dev_entry">开发入口文件或命令</label><input id="edit-dev_entry" placeholder="index.html 或 npm run dev" spellcheck="false">
-      <p class="small muted">保存后，已连接 Studio 的电脑会看到这些地址。</p>
+      <div class="panel-heading"><h2 id="links-title" data-i18n="editAccessLinks">编辑访问链接</h2><button id="links-close" type="button" class="quiet" data-i18n="close">关闭</button></div>
+      <label for="edit-dev_url" data-i18n="devPreview">开发预览</label><input id="edit-dev_url" type="url" placeholder="http://studio.local:8765/" spellcheck="false">
+      <label for="edit-deploy_url" data-i18n="deployUrl">部署地址</label><input id="edit-deploy_url" type="url" placeholder="https://…" spellcheck="false">
+      <label for="edit-deploy_label" data-i18n="deployName">部署名称</label><input id="edit-deploy_label" placeholder="团队主页" data-i18n-placeholder="deployPlaceholder">
+      <label for="edit-dev_entry" data-i18n="devEntry">开发入口文件或命令</label><input id="edit-dev_entry" placeholder="index.html 或 npm run dev" data-i18n-placeholder="devEntryPlaceholder" spellcheck="false">
+      <p class="small muted" data-i18n="linksHelp">保存后，已连接 Studio 的电脑会看到这些地址。</p>
       <p id="links-message" class="small" role="status" hidden></p>
-      <button id="links-save" type="submit" class="primary">保存链接</button>
+      <button id="links-save" type="submit" class="primary" data-i18n="saveLinks">保存链接</button>
     </form>
   </dialog>
   <div id="toast" class="toast" role="status" hidden></div>

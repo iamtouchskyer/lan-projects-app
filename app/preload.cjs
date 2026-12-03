@@ -1,6 +1,8 @@
 const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("lan", {
+  appearance: () => ipcRenderer.invoke("lan:appearance"),
+  saveAppearance: value => ipcRenderer.invoke("lan:appearance:save", value),
   machine: () => ipcRenderer.invoke("lan:machine"),
   syncStatus: id => ipcRenderer.invoke("lan:sync:status", id),
   syncCopy: id => ipcRenderer.invoke("lan:sync:copy", id),

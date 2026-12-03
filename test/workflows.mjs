@@ -224,15 +224,24 @@ async function automaticInbox(client, reclaim) {
   return path;
 }
 
+async function setAppLanguage(client, language) {
+  await client.page.locator("#appearance-open").click();
+  await client.page.locator("#app-language").selectOption(language);
+  await client.page.waitForFunction(async value => (await window.lan.appearance()).language === value, language);
+  await client.page.locator("#appearance-close").click();
+}
+
 async function conflictInbox(client, path) {
   const file = join(path, "retain.txt");
   await writeFile(file, "different local file");
   await writeFile(join(path, "unfinished.part"), "skip partial download");
   await button(client, "刷新").click();
   await client.page.locator("#inbox-count").filter({ hasText: "1 待导入" }).waitFor();
-  await button(client, "立即导入").click();
-  await client.page.locator("#inbox-message").filter({ hasText: "本机原件保留，请改名后重试" }).waitFor();
+  await setAppLanguage(client, "en");
+  await button(client, "Import now").click();
+  await client.page.locator("#inbox-message").filter({ hasText: "The local original was kept. Rename it and try again." }).waitFor();
   assert.equal(await readFile(file, "utf8"), "different local file");
+  await setAppLanguage(client, "zh-CN");
   await rename(file, join(path, "renamed.txt"));
   await button(client, "立即导入").click();
   await client.page.locator("#inbox-message").filter({ hasText: "verified" }).waitFor();

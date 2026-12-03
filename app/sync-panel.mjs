@@ -1,12 +1,13 @@
 import { readProjectLinks } from "./project-links.mjs";
+import { ipcMessage, t } from "./locale.mjs";
+import { setMessage, setText as set } from "./view-text.mjs";
 
 const $ = id => document.getElementById(id);
-const set = (id, value) => { $(id).textContent = value; };
-const importIntro = "Studio 会为这个文件夹创建私有 Git 仓库和远程工作区。";
 
-function actionFeedback(message) {
+function actionFeedback(message, localized = false) {
   $("sync-feedback").hidden = !message;
-  set("sync-feedback", message ?? "");
+  if (localized) setMessage("sync-feedback", message);
+  else set("sync-feedback", message ?? "");
 }
 
 export class SyncPanel {
@@ -22,11 +23,10 @@ export class SyncPanel {
     $("sync-actions").hidden = !data?.copy;
     $("sync-path").hidden = !data?.path;
     set("sync-path", data?.path ?? "");
-    set("sync-state", loading ? "加载中" : !data ? "不可用" : !data.copy ? "仅 Studio" :
-      data.same ? "已同步" : "提交不同");
-    set("sync-info", data?.copy
-      ? `本机 ${data.local} · Studio ${data.remote || "—"}${data.dirty ? " · 有本机修改" : ""}`
-      : "按需克隆代码。共享课件保存在 Studio。");
+    setMessage("sync-state", loading ? "loading" : !data ? "unavailable" : !data.copy ? "studioOnly" :
+      data.same ? "synced" : "differentCommits");
+    if (data?.copy) setMessage("sync-info", data.dirty ? "syncInfoDirty" : "syncInfo", { local: data.local, remote: data.remote || "—" });
+    else setMessage("sync-info", "syncHelp");
   }
 
   async load(id, reset = false) {
@@ -41,7 +41,7 @@ export class SyncPanel {
     } catch (error) {
       if (this.selected() === id && version === this.serial) {
         this.show(null);
-        actionFeedback(error.message);
+        actionFeedback(ipcMessage(error));
       }
     }
   }
@@ -55,12 +55,12 @@ export class SyncPanel {
     try {
       const result = await operation(id);
       if (result !== "" && this.selected() === id) {
-        actionFeedback(complete);
+        actionFeedback(complete, true);
         await this.load(id);
       }
       return result !== "";
     } catch (error) {
-      const message = error.message.replace(/^Error invoking remote method 'lan:[^']+': Error: /, "");
+      const message = ipcMessage(error);
       if (this.selected() === id) actionFeedback(message);
       else this.notify(message);
       return false;
@@ -87,26 +87,26 @@ export class SyncPanel {
     $("share-message").hidden = true;
     $("share-submit").disabled = true;
     $("share-source").hidden = true;
-    set("share-mode", importIntro);
+    setMessage("share-mode", "importHelp");
     try {
       const chosen = await this.api.shareChoose();
       this.source = chosen;
       if (!chosen) return;
-      const version = chosen.commit
-        ? `${chosen.branch} · ${chosen.commit.slice(0, 7)}${chosen.dirty ? " · 有未提交修改" : ""}`
-        : `${chosen.branch} · 新建首次提交`;
-      set("share-source", `${chosen.path}\n${version}`);
+      const branch = chosen.branch;
+      const commit = chosen.commit?.slice(0, 7);
+      if (!commit) setMessage("share-version", "firstCommit", { branch });
+      else if (chosen.dirty) setMessage("share-version", "uncommitted", { branch, commit });
+      else set("share-version", `${branch} · ${commit}`);
+      set("share-path", chosen.path);
       $("share-source").hidden = false;
-      set("share-mode", chosen.commit
-        ? "Studio 会接收当前分支的提交历史。未提交修改留在本机，原目录可继续同步。"
-        : "Studio 会保存文件快照。导入遵循 Git 忽略规则，默认排除依赖缓存和 .env 设置。本机原件保留。");
+      setMessage("share-mode", commit ? "importHistory" : "importSnapshot");
       const name = chosen.path.split("/").at(-1).slice(0, 80);
       $("share-title").value = name;
       const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 60).replace(/^-|-$/g, "");
       $("share-id").value = slug || "project-" + crypto.randomUUID().slice(0, 8);
       $("share-submit").disabled = false;
     } catch (error) {
-      this.shareError(error.message);
+      this.shareError(ipcMessage(error));
     }
   }
 
@@ -120,16 +120,16 @@ export class SyncPanel {
     if (!this.source) return;
     for (const id of ["share-submit", "share-choose", "share-close"]) $(id).disabled = true;
     this.sharing = true;
-    this.shareError(this.source.commit ? "正在上传当前分支的提交…" : "正在创建快照并导入 Studio…");
+    this.shareError(t(this.source.commit ? "importingHistory" : "importingSnapshot"));
     try {
       const result = await this.api.sharePublish(
         $("share-id").value.trim(), $("share-title").value.trim(), readProjectLinks("share"),
       );
-      this.notify(`项目已导入 · ${result.commit.slice(0, 7)}`);
+      this.notify(t("projectImported", { commit: result.commit.slice(0, 7) }));
       $("share").close();
       await this.refresh(result.id);
     } catch (error) {
-      this.shareError(error.message);
+      this.shareError(ipcMessage(error));
     } finally {
       this.sharing = false;
       for (const id of ["share-submit", "share-choose", "share-close"]) $(id).disabled = false;
@@ -138,17 +138,17 @@ export class SyncPanel {
 
   wire() {
     for (const [button, call, complete] of [
-      ["sync-copy", this.api.syncCopy, "Git 工作副本已连接。"],
-      ["sync-pull", this.api.syncPull, "拉取完成。"],
-      ["sync-push", this.api.syncPush, "已推送提交。其他机器可以拉取。"],
-      ["sync-open", this.api.syncOpen, "工作副本已打开。"],
+      ["sync-copy", this.api.syncCopy, "checkoutLinked"],
+      ["sync-pull", this.api.syncPull, "pullDone"],
+      ["sync-push", this.api.syncPush, "pushDone"],
+      ["sync-open", this.api.syncOpen, "checkoutOpened"],
     ]) $(button).addEventListener("click", event => this.run(event.currentTarget, call, complete));
     $("share-open").addEventListener("click", () => {
       this.source = null;
       $("share-form").reset();
       $("share-links").open = false;
       $("share-source").hidden = true;
-      set("share-mode", importIntro);
+      setMessage("share-mode", "importHelp");
       $("share-submit").disabled = true;
       $("share-message").hidden = true;
       $("share").showModal();
@@ -157,8 +157,8 @@ export class SyncPanel {
       const button = event.currentTarget;
       const id = this.selected();
       if (!id || this.busy.has(id)) return;
-      if (await this.run(button, this.api.syncStudio, "Studio 工作区已更新。")) {
-        this.notify("Studio 工作区已更新。");
+      if (await this.run(button, this.api.syncStudio, "studioUpdated")) {
+        this.notify(t("studioUpdated"));
         await this.refresh(id);
       }
     });

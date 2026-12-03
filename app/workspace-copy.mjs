@@ -1,3 +1,4 @@
+import { t } from "./locale.mjs";
 import { lstat, mkdir, readdir, realpath, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
@@ -29,16 +30,16 @@ function protectedInboxes(inboxes) {
 export async function validateWorkspaceDirectory(value, inboxes, createDefault = false) {
   const input = typeof value === "string" && value.trim() ? value : "";
   const path = input.replace(/^~(?=\/|$)/, () => homedir()) || workspacesDirectory;
-  if (!isAbsolute(path) || /[\0\r\n]/.test(path)) throw new Error("请填写本机目录的绝对路径，或点击选择文件夹。");
+  if (!isAbsolute(path) || /[\0\r\n]/.test(path)) throw new Error(t("absoluteDirectory"));
   const folder = resolve(path);
   const actual = await canonical(folder);
   if ((await protectedInboxes(inboxes)).some(inbox => contains(inbox, actual))) {
-    throw new Error("工作副本目录位于资料收件箱内。请选择其他本机文件夹。");
+    throw new Error(t("workspaceInInbox"));
   }
   if (folder === workspacesDirectory && !createDefault) return folder;
   if (folder === workspacesDirectory) await mkdir(folder, { recursive: true });
   const entry = await stat(folder).catch(() => null);
-  if (!entry?.isDirectory()) throw new Error("工作副本目录不可用。请在连接设置中选择可访问的文件夹。");
+  if (!entry?.isDirectory()) throw new Error(t("workspaceUnavailable"));
   return folder;
 }
 
@@ -58,7 +59,7 @@ export async function copyWorkspace(folder, project, inboxes, url, git) {
   const path = join(parent, project.id);
   const protectedPaths = await protectedInboxes(inboxes);
   if (protectedPaths.some(inbox => contains(inbox, path) || contains(path, inbox))) {
-    throw new Error("这个位置和资料收件箱重叠。请选择 LAN-Workspaces 或其他工作目录。");
+    throw new Error(t("overlapInbox"));
   }
   const entry = await lstat(path).catch(error => {
     if (error.code === "ENOENT") return null;
@@ -75,5 +76,5 @@ export async function copyWorkspace(folder, project, inboxes, url, git) {
   } else if (entry.isDirectory() && await sameOrigin(path, url, git)) {
     return path;
   }
-  throw new Error(`工作副本位置已被占用（${path}）。请选择另一个父文件夹。`);
+  throw new Error(t("workspaceOccupied", { path }));
 }

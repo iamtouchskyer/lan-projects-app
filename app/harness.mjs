@@ -1,3 +1,4 @@
+import { t } from "./locale.mjs";
 import { spawn } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -27,7 +28,7 @@ async function initialize(connection, ended) {
       }),
       ended,
       new Promise((_, reject) => {
-        timer = setTimeout(() => reject(new Error("连接 DeepSeek Harness 超时。")), 20_000);
+        timer = setTimeout(() => reject(new Error(t("harnessTimeout"))), 20_000);
       }),
     ]);
     return connection;
@@ -49,7 +50,7 @@ export class Harness {
   async launch() {
     const config = await this.projects.config();
     const dsh = await findHarness(config.dsh);
-    if (!dsh) throw new Error("请先在本机安装 DeepSeek Harness，或填写 DSH 的绝对路径。");
+    if (!dsh) throw new Error(t("installHarness"));
     await mkdir(this.root, { recursive: true, mode: 0o700 });
     const child = spawn(dsh, ["acp", "--patch", this.patch], {
       cwd: this.root,
@@ -71,7 +72,7 @@ export class Harness {
       child.once("error", reject);
       child.once("exit", code => {
         if (this.child === child) this.reset();
-        reject(new Error(diagnostics.trim() || `DeepSeek Harness 已退出（${code ?? "signal"}）。`));
+        reject(new Error(diagnostics.trim() || t("harnessExited", { code: code ?? "signal" })));
       });
     });
     const stream = ndJsonStream(Writable.toWeb(child.stdin), Readable.toWeb(child.stdout));
@@ -135,7 +136,7 @@ export class Harness {
       const previous = this.tools.get(key) ?? {};
       const tool = { ...previous, ...update };
       this.tools.set(key, tool);
-      this.emit({ id, type: "tool", key, title: tool.title || "工具调用", status: tool.status });
+      this.emit({ id, type: "tool", key, title: tool.title, status: tool.status });
     }
   }
 
@@ -149,7 +150,7 @@ export class Harness {
     if (!once) return { outcome: { outcome: "cancelled" } };
     const allowed = await this.approve({
       project: this.projects.get(id).name,
-      title: tool.title || "工具调用",
+      title: tool.title || t("toolCall"),
       input: tool.rawInput === undefined ? "" : JSON.stringify(tool.rawInput, null, 2).slice(0, 1000),
     });
     const choice = allowed ? once : reject;
@@ -158,9 +159,9 @@ export class Harness {
 
   async prompt(id, text) {
     if (typeof text !== "string" || !text.trim() || text.length > 36_000) {
-      throw new Error("请输入要交给 DeepSeek 的任务。");
+      throw new Error(t("enterTask"));
     }
-    if (this.running.has(id)) throw new Error("这个项目已有任务在运行。");
+    if (this.running.has(id)) throw new Error(t("existingTask"));
     this.running.add(id);
     try {
       const sessionId = await this.session(id);
@@ -181,7 +182,7 @@ export class Harness {
   }
 
   async newChat(id) {
-    if (this.running.has(id)) throw new Error("请先停止正在运行的任务。");
+    if (this.running.has(id)) throw new Error(t("stopTaskFirst"));
     const sessionId = this.sessions.get(id);
     if (sessionId) {
       this.sessions.delete(id);

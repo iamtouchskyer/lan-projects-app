@@ -108,6 +108,32 @@ async function accessibility(page) {
   assert.deepEqual(violations.filter(item => ["serious", "critical"].includes(item.impact)).map(item => item.id), []);
 }
 
+async function switchLanguage(page) {
+  await page.locator("#appearance-open").click();
+  await page.locator("#app-language").selectOption("en");
+  await page.getByRole("dialog", { name: "Appearance & language" }).waitFor();
+  await page.waitForFunction(async () => (await window.lan.appearance()).language === "en");
+  await page.locator("#appearance-close").click();
+  await page.getByRole("heading", { name: "Studio workspace", exact: true }).waitFor();
+  await page.getByText("Studio only", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Connection settings", exact: true }).click();
+  await page.getByLabel("Default workspace folder").fill("relative-folder");
+  await page.getByRole("button", { name: "Connect and save", exact: true }).click();
+  await page.getByText("Enter an absolute local path or click Choose folder.", { exact: true }).waitFor();
+  await page.locator("#settings-close").click();
+  await page.getByRole("button", { name: "DeepSeek chat", exact: true }).click();
+  await page.getByText("Give this project a task", { exact: true }).waitFor();
+  const prompt = page.getByLabel("Task for DeepSeek");
+  const hasHarness = await prompt.isEnabled();
+  if (hasHarness) await prompt.fill("Keep this draft");
+  await page.locator("#appearance-open").click();
+  await page.locator("#app-language").selectOption("zh-CN");
+  await page.getByRole("dialog", { name: "外观与语言" }).waitFor();
+  await page.locator("#appearance-close").click();
+  if (hasHarness) assert.equal(await page.locator("#prompt").inputValue(), "Keep this draft");
+  await page.getByRole("button", { name: "返回项目管理", exact: true }).click();
+}
+
 async function screenshot(page, target) {
   if (target) {
     await mkdir(dirname(target), { recursive: true });
@@ -226,6 +252,7 @@ try {
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   await ready(page);
+  if (initial.origin) await switchLanguage(page);
   if (process.env.LAN_TEST_AXE) {
     await page.addInitScript({ path: process.env.LAN_TEST_AXE });
     await page.reload();

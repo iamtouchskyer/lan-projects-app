@@ -1,3 +1,4 @@
+import { t } from "./locale.mjs";
 import { createHash, randomUUID } from "node:crypto";
 import { lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -25,13 +26,13 @@ function origin(project, server) {
   const url = new URL(project.origin);
   const path = decodeURIComponent(url.pathname);
   if (url.protocol !== "ssh:" || !posix.isAbsolute(path) || url.password) {
-    throw new Error("这个项目没有可同步的 Studio Git 仓库路径。");
+    throw new Error(t("noGitOrigin"));
   }
   return sshURL(server, path);
 }
 
 function sshURL(server, path) {
-  if (!posix.isAbsolute(path) || /[\0\r\n]/.test(path)) throw new Error("无效的项目上传路径。");
+  if (!posix.isAbsolute(path) || /[\0\r\n]/.test(path)) throw new Error(t("invalidUpload"));
   const url = new URL(`ssh://${server.ssh}`);
   url.pathname = path;
   return url.href;
@@ -39,18 +40,18 @@ function sshURL(server, path) {
 
 export async function inspectFolder(folder) {
   const root = await realpath(folder);
-  if (!(await lstat(root)).isDirectory()) throw new Error("请选择一个文件夹。");
+  if (!(await lstat(root)).isDirectory()) throw new Error(t("selectFolder"));
   const gitEntry = await lstat(join(root, ".git")).catch(error => {
     if (error.code !== "ENOENT") throw error;
     return null;
   });
   if (!gitEntry) {
     const bare = await git(root, ["rev-parse", "--is-bare-repository"]).catch(() => "");
-    if (bare === "true") throw new Error("请选择 Git 的工作目录。");
+    if (bare === "true") throw new Error(t("selectGitDirectory"));
     return { path: root, branch: "main", commit: null };
   }
   const base = await git(root, ["rev-parse", "--show-toplevel"]);
-  if (base !== root) throw new Error("请选择 Git 项目的工作区根目录。");
+  if (base !== root) throw new Error(t("selectGitRoot"));
   const [branch, commit, dirty] = await Promise.all([
     git(root, ["branch", "--show-current"]),
     git(root, ["rev-parse", "--verify", "--quiet", "HEAD"]).catch(error => {
@@ -59,7 +60,7 @@ export async function inspectFolder(folder) {
     }),
     git(root, ["status", "--porcelain"]),
   ]);
-  if (!branch) throw new Error("请先切到要共享的 Git 分支。");
+  if (!branch) throw new Error(t("switchShareBranch"));
   return { path: root, branch, commit, dirty: Boolean(dirty) };
 }
 
@@ -76,7 +77,7 @@ async function registryState(server) {
 
 async function registrySnapshot(server, id) {
   const { document, revision } = await registryState(server);
-  if (Object.hasOwn(document.projects ?? {}, id)) throw new Error("Studio 上已有这个项目 ID。");
+  if (Object.hasOwn(document.projects ?? {}, id)) throw new Error(t("duplicateProject"));
   return revision;
 }
 
@@ -86,18 +87,18 @@ async function publishBranch(server, id, title, source, links) {
   try {
     const { upload, supports_links } = await register(server, "prepare", ticket, payload);
     if (!supports_links && Object.values(links).some(Boolean)) {
-      throw new Error("请先更新 Studio 上的 project_share.py，以保存项目链接。");
+      throw new Error(t("updateShareScript"));
     }
     await git(source.path, ["push", sshURL(server, upload), `${source.commit}:refs/heads/${source.branch}`], true);
     for (let attempt = 0; attempt < 4; attempt++) {
       const revision = await registrySnapshot(server, id);
       const result = await register(server, "finish", ticket, { revision });
       if (result.status === "registered") {
-        if (result.commit !== source.commit) throw new Error("Studio 上的提交与本机快照不一致。");
+        if (result.commit !== source.commit) throw new Error(t("commitMismatch"));
         return result.commit;
       }
     }
-    throw new Error("项目登记表正在更新，请重试。");
+    throw new Error(t("registryBusy"));
   } finally {
     await register(server, "abort", ticket, {}).catch(() => {});
   }
@@ -115,7 +116,7 @@ async function publishFolder(server, id, title, source, links) {
     ].join("\n") + "\n");
     await git(source.path, [`--git-dir=${gitDir}`, `--work-tree=${source.path}`, "add", "--all"], false, 240_000);
     const modes = await git(snapshot, ["ls-files", "--format=%(objectmode)"]);
-    if (modes.split("\n").includes("160000")) throw new Error("文件夹中含有独立 Git 仓库，请分别选择这些仓库导入。");
+    if (modes.split("\n").includes("160000")) throw new Error(t("separateRepos"));
     await git(snapshot, [
       "-c", "user.name=LAN Projects", "-c", "user.email=lan-projects@localhost",
       "-c", "core.hooksPath=/dev/null", "commit", "--no-gpg-sign", "--allow-empty", "-m", "Import local folder",
@@ -184,7 +185,7 @@ export class Sync {
   }
 
   async operation(id, handler) {
-    if (this.busy.has(id)) throw new Error("这个项目已有同步操作在运行。");
+    if (this.busy.has(id)) throw new Error(t("syncBusy"));
     this.busy.add(id);
     try {
       return await handler();
@@ -197,7 +198,7 @@ export class Sync {
     return this.operation(id, async () => {
       const { server, profile, workspaceDirectory } = await this.projects.config();
       const project = this.projects.get(id);
-      if (await this.local(server, project)) throw new Error("这个项目已有本机工作副本。");
+      if (await this.local(server, project)) throw new Error(t("checkoutExists"));
       const path = await copyWorkspace(folder ?? workspaceDirectory, project, profile.inboxes, origin(project, server), git);
       await this.remember(server, project, path);
       return path;
@@ -209,12 +210,12 @@ export class Sync {
       const { server } = await this.projects.config();
       const project = this.projects.get(id);
       const path = await this.local(server, project);
-      if (!path) throw new Error("请先同步这个项目的本机工作副本。");
+      if (!path) throw new Error(t("checkoutRequired"));
       const branch = await git(path, ["branch", "--show-current"]);
-      if (branch !== project.defaultBranch) throw new Error(`请先切换到 ${project.defaultBranch} 分支。`);
+      if (branch !== project.defaultBranch) throw new Error(t("switchBranch", { branch: project.defaultBranch }));
       const url = origin(project, server);
       if (action === "pull") {
-        if (await git(path, ["status", "--porcelain"])) throw new Error("请先提交或暂存本机修改，再拉取。");
+        if (await git(path, ["status", "--porcelain"])) throw new Error(t("stashBeforePull"));
         await git(path, ["pull", "--ff-only", url, branch], true);
       } else {
         await git(path, ["push", url, `HEAD:refs/heads/${branch}`], true);
@@ -231,8 +232,8 @@ export class Sync {
       const command = [
         "set -e",
         `cd ${quote(project.workspace)}`,
-        `test "$(git branch --show-current)" = ${branch} || { echo "Studio 工作区当前分支不同。" >&2; exit 1; }`,
-        'test -z "$(git status --porcelain)" || { echo "Studio 工作区有未提交修改。" >&2; exit 1; }',
+        `test "$(git branch --show-current)" = ${branch} || { echo ${quote(t("studioBranchMismatch"))} >&2; exit 1; }`,
+        `test -z "$(git status --porcelain)" || { echo ${quote(t("studioDirty"))} >&2; exit 1; }`,
         `git pull --ff-only -- ${quote(repo)} ${branch}`,
       ].join("\n");
       return remote(server, command, { timeout: 240_000 });
@@ -250,7 +251,7 @@ export class Sync {
         const { document, revision } = await registryState(server);
         const item = document.projects?.[id];
         if (!item || JSON.stringify(projectLinkFields(item)) !== original) {
-          throw new Error("项目链接已被更新，请重新打开编辑。");
+          throw new Error(t("staleLinks"));
         }
         Object.assign(item, links);
         const result = await register(server, "write-registry", ticket, {
@@ -258,19 +259,19 @@ export class Sync {
         });
         if (result.status === "saved") return links;
       }
-      throw new Error("项目登记表正在更新，请重试。");
+      throw new Error(t("registryBusy"));
     });
   }
 
   share(folder, id, label, expected, fields) {
     return this.operation(id, async () => {
       if (!projectID.test(id) || id.length > 60 || typeof label !== "string" || !label.trim() || label.length > 80) {
-        throw new Error("项目 ID 只接受小写字母、数字和短横线。请填写项目名称。");
+        throw new Error(t("invalidProjectId"));
       }
       const { server } = await this.projects.config();
       const links = projectLinkFields(fields);
       const source = await inspectFolder(folder);
-      if (source.commit !== expected) throw new Error("本机提交已变化，请重新选择项目目录。");
+      if (source.commit !== expected) throw new Error(t("sourceChanged"));
       await registrySnapshot(server, id);
       const title = label.trim();
       const commit = source.commit

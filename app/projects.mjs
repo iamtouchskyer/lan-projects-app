@@ -1,3 +1,4 @@
+import { t } from "./locale.mjs";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
@@ -12,7 +13,7 @@ const profileFile = join(home, ".config/lan-project/config.toml");
 function verifyServer(server) {
   if (!/^[\w.][\w.@-]*$/.test(server.ssh ?? "") ||
       !posix.isAbsolute(server.registry ?? "") || /[\0\r\n]/.test(server.registry)) {
-    throw new Error("请填写 SSH 地址和远端项目登记表的绝对路径。");
+    throw new Error(t("invalidServer"));
   }
   return { ssh: server.ssh, registry: server.registry };
 }
@@ -71,16 +72,16 @@ export async function pythonForImporter() {
       return candidate;
     } catch {}
   }
-  throw new Error("资料导入需要 Python 3.11 或以上版本。");
+  throw new Error(t("pythonRequired"));
 }
 
 function webURL(value = "") {
-  if (typeof value !== "string") throw new Error("项目链接必须是文本。");
+  if (typeof value !== "string") throw new Error(t("linksMustBeText"));
   if (!value.trim()) return "";
   let url;
   try { url = new URL(value.trim()); } catch {}
   if (!url || !["http:", "https:"].includes(url.protocol) || url.username || url.password) {
-    throw new Error("请输入不含用户名和密码的 HTTP 或 HTTPS 地址。");
+    throw new Error(t("invalidLink"));
   }
   return url.href;
 }
@@ -97,7 +98,7 @@ export function projectLinkFields(fields = {}) {
 function projectRecord([id, item]) {
   const required = ["workspace", "media_root", "import_receipts"];
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) || !required.every(key => posix.isAbsolute(item[key] ?? ""))) {
-    throw new Error("项目登记表包含无效的项目 ID 或远端路径。");
+    throw new Error(t("invalidRegistry"));
   }
   return {
     id,
@@ -182,8 +183,8 @@ export class Projects {
   async connect(next) {
     const server = verifyServer(next);
     const dsh = typeof next.dsh === "string" ? next.dsh.trim() : "";
-    if (dsh && !isAbsolute(dsh)) throw new Error("DSH 路径必须是绝对路径。");
-    if (dsh && !await executable([dsh])) throw new Error("找不到指定的 DSH 可执行文件。");
+    if (dsh && !isAbsolute(dsh)) throw new Error(t("dshAbsolute"));
+    if (dsh && !await executable([dsh])) throw new Error(t("dshNotFound"));
     const inbox = await inboxSettings(server, this.file, await localProfile());
     const workspaceDirectory = await validateWorkspaceDirectory(next.workspaceDirectory, inbox.profile.inboxes);
     const result = await this.load({ server, dsh, ...inbox });
@@ -194,7 +195,7 @@ export class Projects {
 
   get(id) {
     const project = this.projects.get(id);
-    if (!project) throw new Error("请先从工作台选一个项目。");
+    if (!project) throw new Error(t("selectProject"));
     return project;
   }
 
@@ -236,7 +237,7 @@ export class Projects {
   async importNow(id) {
     this.get(id);
     const { server, profile, inboxConfig } = await this.config();
-    if (!this.inbox(id, server, profile)) throw new Error("请先启用这个项目的本机收件箱。");
+    if (!this.inbox(id, server, profile)) throw new Error(t("enableInboxFirst"));
     return this.runImporter("run", id, inboxConfig);
   }
 
@@ -246,7 +247,8 @@ export class Projects {
     try {
       return (await run(python, args, { timeout: action === "pending" ? 8000 : 4 * 60 * 60 * 1000 })).trim();
     } catch (error) {
-      throw new Error(error.stderr?.trim() || error.message);
+      const detail = error.stderr?.trim() || error.message;
+      throw new Error(detail.replace("本机原件保留，请改名后重试。", t("inboxConflictHint")));
     }
   }
 
@@ -264,7 +266,7 @@ export class Projects {
   async openInbox(id) {
     const { profile, server } = await this.config();
     const directory = this.inbox(this.get(id).id, server, profile)?.path;
-    if (!directory) throw new Error("请先启用这个项目的本机收件箱。");
+    if (!directory) throw new Error(t("enableInboxFirst"));
     return directory;
   }
 }

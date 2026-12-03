@@ -1,5 +1,15 @@
+import { ipcMessage, t } from "./locale.mjs";
+import { setMessage } from "./view-text.mjs";
+
 const $ = id => document.getElementById(id);
-const toolState = { pending: "等待", in_progress: "运行中", completed: "完成", failed: "失败" };
+const toolState = { pending: "waiting", in_progress: "running", completed: "complete", failed: "failed" };
+
+function messageText(message) {
+  if (message.label) return t(message.label);
+  if (message.kind !== "tool") return message.text;
+  const status = toolState[message.status];
+  return [message.title || t("toolCall"), status && t(status)].filter(Boolean).join(" · ");
+}
 
 class Chat {
   constructor(api, notice) {
@@ -25,7 +35,7 @@ class Chat {
     const nodes = chat.messages.map(message => {
       const row = document.createElement("li");
       row.className = "message " + message.kind;
-      row.textContent = message.text;
+      row.textContent = messageText(message);
       return row;
     });
     $("chat-messages").replaceChildren(...nodes);
@@ -35,8 +45,7 @@ class Chat {
     $("stop").hidden = !chat.working;
     $("chat-new").disabled = chat.working || !chat.messages.length;
     this.paintDisclosure();
-    $("chat-status").textContent = chat.working ? "DeepSeek 正在处理…" :
-      this.available ? "本机 DSH · 当前 LAN 项目" : "在连接设置指定本机 DSH";
+    setMessage("chat-status", chat.working ? "chatWorking" : this.available ? "harnessReady" : "harnessMissing");
   }
 
   later() {
@@ -69,10 +78,10 @@ class Chat {
     } else if (event.type === "tool") {
       let message = chat.messages.find(item => item.key === event.key);
       if (!message) {
-        message = { key: event.key, kind: "tool", text: "" };
+        message = { key: event.key, kind: "tool" };
         chat.messages.push(message);
       }
-      message.text = [event.title, toolState[event.status]].filter(Boolean).join(" · ");
+      Object.assign(message, { title: event.title, status: event.status });
     }
     if (event.id === this.selected) this.later();
   }
@@ -90,10 +99,10 @@ class Chat {
     try {
       const result = await this.api.prompt(id, text);
       if (result.stopReason === "cancelled") {
-        chat.messages.push({ kind: "tool", text: "任务已停止" });
+        chat.messages.push({ kind: "tool", label: "taskStopped" });
       }
     } catch (error) {
-      chat.messages.push({ kind: "error", text: error.message });
+      chat.messages.push({ kind: "error", text: ipcMessage(error) });
     } finally {
       chat.working = false;
       if (id === this.selected) {
@@ -113,7 +122,7 @@ class Chat {
         this.paint();
       }
     } catch (error) {
-      this.notice(error.message);
+      this.notice(ipcMessage(error));
     }
   }
 
@@ -125,11 +134,11 @@ class Chat {
   paintDisclosure() {
     const open = !$("chat-panel").hidden;
     const working = this.thread(this.selected).working;
-    const label = open ? "返回项目管理" : "DeepSeek 对话";
-    $("chat-toggle-label").textContent = label;
+    const key = open ? "backToProjects" : "deepseekChat";
+    setMessage("chat-toggle-label", key);
     $("chat-running").hidden = !working;
     $("chat-toggle").setAttribute("aria-expanded", String(open));
-    $("chat-toggle").setAttribute("aria-label", working ? label + "（任务进行中）" : label);
+    $("chat-toggle").setAttribute("aria-label", working ? t("taskRunningLabel", { label: t(key) }) : t(key));
   }
 
   toggle(open) {
@@ -163,11 +172,11 @@ class Chat {
     $("chat-empty").addEventListener("click", event => {
       const text = event.target.closest("[data-suggestion]")?.dataset.suggestion;
       if (!text || !this.available) return;
-      $("prompt").value = text;
+      $("prompt").value = t(text);
       $("send").disabled = false;
       $("prompt").focus();
     });
-    $("stop").addEventListener("click", () => this.api.stop(this.selected).catch(error => this.notice(error.message)));
+    $("stop").addEventListener("click", () => this.api.stop(this.selected).catch(error => this.notice(ipcMessage(error))));
     $("chat-new").addEventListener("click", () => this.newChat());
   }
 }

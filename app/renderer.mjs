@@ -1,10 +1,12 @@
 import { createChat } from "./chat.mjs";
 import { SyncPanel } from "./sync-panel.mjs";
 import { projectLinksPanel } from "./project-links.mjs";
+import { appearanceControls } from "./appearance-controls.mjs";
+import { ipcMessage, t } from "./locale.mjs";
+import { setMessage, setText as set } from "./view-text.mjs";
 
 const api = window.lan;
 const $ = id => document.getElementById(id);
-const set = (id, value) => { $(id).textContent = value; };
 const state = { projects: [], selected: null, connected: false, harness: false, serial: 0 };
 let toastTimer;
 const chat = createChat(api, notice);
@@ -22,7 +24,7 @@ function notice(message) {
 
 function connection(status, address) {
   $("connection-dot").dataset.state = status;
-  set("connection-label", { online: "局域网已连接", offline: "连接中断", loading: "正在连接", unconfigured: "尚未配置" }[status]);
+  setMessage("connection-label", { online: "connected", offline: "disconnected", loading: "connecting", unconfigured: "unconfigured" }[status]);
   if (address) set("server-address", address);
 }
 
@@ -46,11 +48,12 @@ function projectNav() {
 }
 
 function paintWorktrees(worktrees = []) {
+  state.worktrees = worktrees;
   const rows = worktrees.map(tree => {
     const row = document.createElement("li");
     const branch = document.createElement("strong");
     const path = document.createElement("span");
-    branch.textContent = [tree.branch || "Detached HEAD", tree.commit, tree.prunable && "目录缺失"]
+    branch.textContent = [tree.branch || t("detachedHead"), tree.commit, tree.prunable && t("missingWorktree")]
       .filter(Boolean).join(" · ");
     path.className = "mono";
     path.textContent = tree.path;
@@ -62,18 +65,20 @@ function paintWorktrees(worktrees = []) {
 }
 
 function paintStatus(info) {
-  set("git-state", info ? (info.changes ? `${info.changes} 处修改` : "干净") : "加载中");
+  setMessage("git-state", info ? (info.changes ? "gitChanges" : "gitClean") : "loading", { count: info?.changes });
   $("git-state").dataset.dirty = String(!!info?.changes);
   set("branch", info?.branch ?? "—");
   set("commit", info?.commit ?? "—");
   set("commit-date", info?.commitDate || "—");
   set("commit-subject", info?.commitSubject || "");
   $("commit-details").hidden = !info?.commitSubject;
-  set("media-count", info ? `${info.media} 个文件` : "—");
-  set("inbox-count", Number.isInteger(info?.pending) ? `${info.pending} 待导入` : "—");
+  if (info) setMessage("media-count", "files", { count: info.media });
+  else set("media-count", "—");
+  if (Number.isInteger(info?.pending)) setMessage("inbox-count", "pendingFiles", { count: info.pending });
+  else set("inbox-count", "—");
   set("inbox-path", info?.inbox || "");
-  set("inbox-policy", !info ? "" : info.inbox ?
-    (info.reclaim ? "上传校验后清理收件箱原件。" : "上传校验后保留收件箱原件。") : "为这个项目登记本机收件箱。");
+  if (info) setMessage("inbox-policy", info.inbox ? (info.reclaim ? "removeAfterUpload" : "keepAfterUpload") : "registerInbox");
+  else set("inbox-policy", "");
   $("inbox-active").hidden = !info?.inbox;
   $("inbox-location").hidden = !info?.inbox;
   $("inbox-inactive").hidden = !info || !!info.inbox;
@@ -88,8 +93,8 @@ async function refreshDetails(id) {
     return info;
   } catch (error) {
     if (state.selected?.id === id && version === state.serial) {
-      set("git-state", "读取失败");
-      notice(error.message);
+      setMessage("git-state", "readFailed");
+      notice(ipcMessage(error));
     }
   }
 }
@@ -98,7 +103,7 @@ function paintProject(project) {
   set("project-title", project.name);
   set("project-host", project.id);
   $("preview").hidden = !project.links.dev_url && !project.links.deploy_url;
-  set("preview-label", project.links.dev_url ? "打开开发页面" : "打开部署页面");
+  setMessage("preview-label", project.links.dev_url ? "openDev" : "openDeploy");
   linksPanel.paint(project.links);
   set("workspace-path", project.workspace);
   set("git-origin", project.origin || "—");
@@ -112,7 +117,7 @@ function select(project) {
   $("no-project").hidden = !!project;
   projectNav();
   if (!project) {
-    set("empty-message", "登记表中还没有项目。");
+    setMessage("empty-message", "registryEmpty");
     return;
   }
   paintProject(project);
@@ -145,7 +150,7 @@ function connected(result, quiet = false, focus = null) {
   if (state.connected) syncPanel.machine();
   else {
     $("machine-status").hidden = true;
-    set("empty-message", "请在连接设置中填写 SSH 地址和远端项目登记表。");
+    setMessage("empty-message", "configureConnection");
   }
 }
 
@@ -172,7 +177,7 @@ async function refresh(quiet = false, focus = null) {
     projectNav();
     $("project").hidden = true;
     $("no-project").hidden = false;
-    set("empty-message", error.message);
+    set("empty-message", ipcMessage(error));
   } finally {
     loading = false;
     $("refresh").disabled = false;
@@ -185,7 +190,7 @@ async function refresh(quiet = false, focus = null) {
 }
 
 function settingsError(error) {
-  set("settings-message", error.message.replace(/^Error invoking remote method 'lan:[^']+': Error: /, ""));
+  set("settings-message", ipcMessage(error));
   $("settings-message").hidden = false;
 }
 
@@ -212,14 +217,15 @@ async function inboxAction(button, action) {
     const result = await action(id);
     const info = await refreshDetails(id);
     if (state.selected?.id !== id) return;
-    set("inbox-message", result || (info?.pending ? "本机仍有文件待校验，后台会继续检查。" : "收件箱已检查。"));
+    if (result) set("inbox-message", result);
+    else setMessage("inbox-message", info?.pending ? "inboxPending" : "inboxChecked");
     $("inbox-message").hidden = false;
   } catch (error) {
     if (state.selected?.id === id) {
-      set("inbox-message", error.message);
+      set("inbox-message", ipcMessage(error));
       $("inbox-message").hidden = false;
       await refreshDetails(id);
-    } else notice(error.message);
+    } else notice(ipcMessage(error));
   } finally {
     button.disabled = false;
   }
@@ -245,21 +251,21 @@ $("workspace-choose").addEventListener("click", async () => {
 });
 $("preview").addEventListener("click", () => {
   const project = state.selected;
-  api.preview(project.id, project.links.dev_url ? "dev" : "deploy").catch(error => notice(error.message));
+  api.preview(project.id, project.links.dev_url ? "dev" : "deploy").catch(error => notice(ipcMessage(error)));
 });
 $("copy-context").addEventListener("click", async () => {
   try {
     await api.copyContext(state.selected.id);
-    notice("已复制项目上下文，可以粘贴到其他 Agent。");
+    notice(t("contextCopied"));
   } catch (error) {
-    notice(error.message);
+    notice(ipcMessage(error));
   }
 });
-$("inbox-open").addEventListener("click", () => api.inbox(state.selected.id).catch(error => notice(error.message)));
+$("inbox-open").addEventListener("click", () => api.inbox(state.selected.id).catch(error => notice(ipcMessage(error))));
 $("inbox-import").addEventListener("click", event => inboxAction(event.currentTarget, id => api.importNow(id)));
 $("inbox-enroll").addEventListener("click", event => inboxAction(event.currentTarget, async id => {
   await api.enroll(id, $("reclaim").checked);
-  return "本机收件箱已启用。";
+  return t("inboxEnabled");
 }));
 $("settings-form").addEventListener("submit", async event => {
   event.preventDefault();
@@ -278,6 +284,11 @@ $("settings-form").addEventListener("submit", async event => {
   } finally {
     $("connect").disabled = false;
   }
+});
+await appearanceControls(api, () => {
+  if (state.selected) linksPanel.paint(state.selected.links);
+  paintWorktrees(state.worktrees);
+  chat.paint();
 });
 refresh();
 setInterval(() => refresh(true), 20_000);
