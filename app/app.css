@@ -134,10 +134,11 @@ h2 { font-size: 16px; line-height: 1.32; font-weight: 725; letter-spacing: -.02e
 dialog { width: min(94vw, 460px); padding: 21px; border: 1px solid var(--line); border-radius: 16px; color: var(--ink); box-shadow: 0 20px 80px #17254424; }
 dialog::backdrop { background: #1c263a36; }
 dialog form > label, .site-fields label { display: block; margin-top: 11px; font-size: 12px; font-weight: 660; }
-dialog form > input, .site-fields input {
+dialog form > input, .site-fields input, .folder-field input {
   width: 100%; min-height: 36px; margin: 4px 0; padding: 6px 9px;
   border: 1px solid var(--line); border-radius: 7px; background: #f9faff; color: var(--ink); font-size: 12px;
 }
+.folder-field { display: grid; grid-template-columns: minmax(0, 1fr) max-content; align-items: center; gap: 8px; }
 dialog p { margin-block: 6px 12px; }
 #settings-message, #links-message { color: var(--error); white-space: pre-wrap; overflow-wrap: anywhere; }
 .link-options { margin-top: 10px; }

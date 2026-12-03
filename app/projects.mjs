@@ -4,6 +4,7 @@ import { homedir } from "node:os";
 import { dirname, isAbsolute, join, posix } from "node:path";
 import { parse } from "smol-toml";
 import { executable, quote, run } from "./process.mjs";
+import { validateWorkspaceDirectory, workspacesDirectory } from "./workspace-copy.mjs";
 
 const home = homedir();
 const profileFile = join(home, ".config/lan-project/config.toml");
@@ -161,6 +162,7 @@ export class Projects {
     return {
       server,
       dsh: preferences.dsh || "",
+      workspaceDirectory: preferences.workspaceDirectory || workspacesDirectory,
       ...await inboxSettings(server, this.file, primary),
     };
   }
@@ -182,9 +184,11 @@ export class Projects {
     const dsh = typeof next.dsh === "string" ? next.dsh.trim() : "";
     if (dsh && !isAbsolute(dsh)) throw new Error("DSH 路径必须是绝对路径。");
     if (dsh && !await executable([dsh])) throw new Error("找不到指定的 DSH 可执行文件。");
-    const result = await this.load({ server, dsh, ...await inboxSettings(server, this.file, await localProfile()) });
+    const inbox = await inboxSettings(server, this.file, await localProfile());
+    const workspaceDirectory = await validateWorkspaceDirectory(next.workspaceDirectory, inbox.profile.inboxes);
+    const result = await this.load({ server, dsh, ...inbox });
     await mkdir(dirname(this.file), { recursive: true });
-    await writeFile(this.file, JSON.stringify({ server, dsh }, null, 2), { mode: 0o600 });
+    await writeFile(this.file, JSON.stringify({ server, dsh, workspaceDirectory }, null, 2), { mode: 0o600 });
     return result;
   }
 

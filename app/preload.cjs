@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld("lan", {
   shareChoose: () => ipcRenderer.invoke("lan:share:select"),
   sharePublish: (id, title, links) => ipcRenderer.invoke("lan:share:publish", id, title, links),
   settings: () => ipcRenderer.invoke("lan:settings"),
+  chooseWorkspace: () => ipcRenderer.invoke("lan:settings:choose-workspace"),
   list: () => ipcRenderer.invoke("lan:list"),
   connect: settings => ipcRenderer.invoke("lan:connect", settings),
   status: id => ipcRenderer.invoke("lan:status", id),

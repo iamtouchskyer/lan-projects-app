@@ -155,9 +155,9 @@
     </main>
   </div>
 
-  <dialog id="settings">
+  <dialog id="settings" aria-labelledby="settings-title">
     <form id="settings-form">
-      <div class="panel-heading"><h2>连接设置</h2><button id="settings-close" type="button" class="quiet">关闭</button></div>
+      <div class="panel-heading"><h2 id="settings-title">连接设置</h2><button id="settings-close" type="button" class="quiet">关闭</button></div>
       <label for="ssh">SSH 地址</label>
       <input id="ssh" class="mono" placeholder="user@studio.local" required spellcheck="false">
       <label for="registry">远端项目登记表</label>
@@ -165,6 +165,12 @@
       <label for="dsh">DSH 路径（可选）</label>
       <input id="dsh" class="mono" placeholder="自动寻找本机安装的 dsh" spellcheck="false">
       <p class="small muted">使用这台电脑已授权的 SSH 密钥和已有 DeepSeek 登录。</p>
+      <label for="workspace-directory">本机工作副本目录</label>
+      <div class="folder-field">
+        <input id="workspace-directory" class="mono" placeholder="~/LAN-Workspaces" aria-describedby="workspace-help" spellcheck="false">
+        <button id="workspace-choose" type="button" class="secondary">选择文件夹</button>
+      </div>
+      <p class="small muted" id="workspace-help">每次同步都从此目录打开。留空恢复默认目录。</p>
       <p id="settings-message" class="small" role="status" hidden></p>
       <button id="connect" type="submit" class="primary">连接并保存</button>
     </form>

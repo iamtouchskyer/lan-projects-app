@@ -184,16 +184,21 @@ async function refresh(quiet = false, focus = null) {
   }
 }
 
+function settingsError(error) {
+  set("settings-message", error.message.replace(/^Error invoking remote method 'lan:[^']+': Error: /, ""));
+  $("settings-message").hidden = false;
+}
+
 async function openSettings() {
   $("settings-message").hidden = true;
   try {
-    const { server, dsh } = await api.settings();
+    const { server, dsh, workspaceDirectory } = await api.settings();
     $("ssh").value = server?.ssh || "";
     $("registry").value = server?.registry || "";
     $("dsh").value = dsh;
+    $("workspace-directory").value = workspaceDirectory;
   } catch (error) {
-    set("settings-message", error.message);
-    $("settings-message").hidden = false;
+    settingsError(error);
   }
   $("settings").showModal();
 }
@@ -229,6 +234,15 @@ $("refresh").addEventListener("click", () => refresh());
 $("settings-open").addEventListener("click", openSettings);
 $("empty-settings").addEventListener("click", openSettings);
 $("settings-close").addEventListener("click", () => $("settings").close());
+$("workspace-choose").addEventListener("click", async () => {
+  $("settings-message").hidden = true;
+  try {
+    const folder = await api.chooseWorkspace();
+    if (folder) $("workspace-directory").value = folder;
+  } catch (error) {
+    settingsError(error);
+  }
+});
 $("preview").addEventListener("click", () => {
   const project = state.selected;
   api.preview(project.id, project.links.dev_url ? "dev" : "deploy").catch(error => notice(error.message));
@@ -252,13 +266,15 @@ $("settings-form").addEventListener("submit", async event => {
   $("connect").disabled = true;
   $("settings-message").hidden = true;
   try {
-    const result = await api.connect({ ssh: $("ssh").value.trim(), registry: $("registry").value.trim(), dsh: $("dsh").value.trim() });
+    const result = await api.connect({
+      ssh: $("ssh").value.trim(), registry: $("registry").value.trim(), dsh: $("dsh").value.trim(),
+      workspaceDirectory: $("workspace-directory").value,
+    });
     chat.clear();
     connected(result);
     $("settings").close();
   } catch (error) {
-    set("settings-message", error.message);
-    $("settings-message").hidden = false;
+    settingsError(error);
   } finally {
     $("connect").disabled = false;
   }

@@ -1,12 +1,10 @@
 import { app, BrowserWindow, clipboard, dialog, ipcMain, shell } from "electron";
-import { mkdir } from "node:fs/promises";
-import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Projects } from "./projects.mjs";
 import { Harness } from "./harness.mjs";
 import { Sync, inspectFolder, machineStatus } from "./sync.mjs";
-import { workspacesDirectory } from "./workspace-copy.mjs";
+import { validateWorkspaceDirectory } from "./workspace-copy.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const vendor = join(here, "../vendor");
@@ -22,6 +20,13 @@ function updateRegistry(operation) {
 async function openFolder(path) {
   const error = await shell.openPath(path);
   if (error) throw new Error(error);
+}
+
+async function chooseWorkspace(title, defaultPath, message) {
+  const result = await dialog.showOpenDialog(window, {
+    title, defaultPath, message, properties: ["openDirectory", "createDirectory"],
+  });
+  return result.canceled ? "" : result.filePaths[0];
 }
 
 function makeHarness(projects, data) {
@@ -49,8 +54,12 @@ function makeHarness(projects, data) {
 function registerActions(projects, sync) {
   const actions = {
     settings: async () => {
-      const { server, dsh } = await projects.config();
-      return { server, dsh };
+      const { server, dsh, workspaceDirectory } = await projects.config();
+      return { server, dsh, workspaceDirectory };
+    },
+    "settings:choose-workspace": async () => {
+      const { workspaceDirectory } = await projects.config();
+      return chooseWorkspace("选择默认工作副本目录", workspaceDirectory);
     },
     list: () => updateRegistry(() => projects.load()),
     connect: settings => updateRegistry(async () => {
@@ -96,15 +105,10 @@ function syncActions(projects, sync) {
     machine: async () => machineStatus((await projects.config()).server),
     "sync:status": id => sync.describe(id),
     "sync:copy": async id => {
-      const defaultPath = await mkdir(workspacesDirectory, { recursive: true }).then(() => workspacesDirectory, () => homedir());
-      const selection = await dialog.showOpenDialog(window, {
-        title: "选择存放工作副本的目录",
-        defaultPath,
-        message: "App 会在所选文件夹下创建项目工作副本。请选择代码目录。",
-        properties: ["openDirectory", "createDirectory"],
-      });
-      if (selection.canceled) return "";
-      return sync.copy(id, selection.filePaths[0]);
+      const { workspaceDirectory, profile } = await projects.config();
+      const defaultPath = await validateWorkspaceDirectory(workspaceDirectory, profile.inboxes, true);
+      const parent = await chooseWorkspace("选择存放工作副本的目录", defaultPath, "App 会在所选文件夹下创建项目工作副本。");
+      return parent ? sync.copy(id, parent) : "";
     },
     "sync:pull": id => sync.change(id, "pull"),
     "sync:push": id => sync.change(id, "push"),

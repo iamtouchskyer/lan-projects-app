@@ -1,4 +1,4 @@
-import { lstat, mkdir, readdir, realpath } from "node:fs/promises";
+import { lstat, mkdir, readdir, realpath, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
@@ -21,6 +21,27 @@ function contains(folder, path) {
   return suffix !== ".." && !suffix.startsWith(".." + sep) && !isAbsolute(suffix);
 }
 
+function protectedInboxes(inboxes) {
+  const configured = Object.values(inboxes ?? {}).map(item => item.path).filter(value => typeof value === "string" && isAbsolute(value));
+  return Promise.all([inboxDirectory, ...configured].map(canonical));
+}
+
+export async function validateWorkspaceDirectory(value, inboxes, createDefault = false) {
+  const input = typeof value === "string" && value.trim() ? value : "";
+  const path = input.replace(/^~(?=\/|$)/, () => homedir()) || workspacesDirectory;
+  if (!isAbsolute(path) || /[\0\r\n]/.test(path)) throw new Error("请填写本机目录的绝对路径，或点击选择文件夹。");
+  const folder = resolve(path);
+  const actual = await canonical(folder);
+  if ((await protectedInboxes(inboxes)).some(inbox => contains(inbox, actual))) {
+    throw new Error("工作副本目录位于资料收件箱内。请选择其他本机文件夹。");
+  }
+  if (folder === workspacesDirectory && !createDefault) return folder;
+  if (folder === workspacesDirectory) await mkdir(folder, { recursive: true });
+  const entry = await stat(folder).catch(() => null);
+  if (!entry?.isDirectory()) throw new Error("工作副本目录不可用。请在连接设置中选择可访问的文件夹。");
+  return folder;
+}
+
 async function sameOrigin(path, url, git) {
   try {
     return await git(path, ["rev-parse", "--show-toplevel"]) === path &&
@@ -35,8 +56,7 @@ async function sameOrigin(path, url, git) {
 export async function copyWorkspace(folder, project, inboxes, url, git) {
   const parent = await canonical(resolve(folder));
   const path = join(parent, project.id);
-  const configured = Object.values(inboxes ?? {}).map(item => item.path).filter(value => typeof value === "string" && isAbsolute(value));
-  const protectedPaths = await Promise.all([inboxDirectory, ...configured].map(canonical));
+  const protectedPaths = await protectedInboxes(inboxes);
   if (protectedPaths.some(inbox => contains(inbox, path) || contains(path, inbox))) {
     throw new Error("这个位置和资料收件箱重叠。请选择 LAN-Workspaces 或其他工作目录。");
   }

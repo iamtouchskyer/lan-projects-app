@@ -51,7 +51,10 @@ async function openClient(name) {
 
 async function pick(client, folder) {
   await client.app.evaluate(({ dialog }, path) => {
-    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [path] });
+    dialog.showOpenDialog = async (window, options) => {
+      globalThis.pickerDefault = options.defaultPath;
+      return { canceled: false, filePaths: [path] };
+    };
   }, folder);
 }
 
@@ -67,30 +70,47 @@ async function importProject(client, folder, id, label) {
   await client.page.locator("#commit").filter({ hasText: /^[0-9a-f]{7,}$/ }).waitFor();
 }
 
-async function clone(client, parent) {
+async function clone(client, parent, defaultPath = join(client.home, "LAN-Workspaces")) {
   await mkdir(parent);
   await pick(client, parent);
   await button(client, "同步到本机").click();
   await client.page.locator("#sync-state").filter({ hasText: "已同步" }).waitFor();
+  assert.equal(await client.app.evaluate(() => globalThis.pickerDefault), defaultPath);
   return join(parent, projectId);
 }
 
-async function inboxCopy(client) {
+async function configureWorkspace(client) {
+  const directory = join(client.home, "我的 Code");
+  await mkdir(directory);
+  await button(client, "连接设置").click();
+  const field = client.page.getByLabel("本机工作副本目录");
+  assert.equal(await field.inputValue(), join(client.home, "LAN-Workspaces"));
+  await field.fill(join(client.home, "LAN-Inbox"));
+  await button(client, "连接并保存").click();
+  await client.page.getByText("工作副本目录位于资料收件箱内。请选择其他本机文件夹。", { exact: true }).waitFor();
+  await pick(client, directory);
+  await client.page.getByRole("dialog", { name: "连接设置" }).getByRole("button", { name: "选择文件夹" }).click();
+  await client.page.waitForFunction(value => document.querySelector("#workspace-directory").value === value, directory);
+  await button(client, "连接并保存").click();
+  await client.page.locator("#settings").waitFor({ state: "hidden" });
+  await client.page.reload();
+  await button(client, "连接设置").click();
+  assert.equal(await field.inputValue(), directory);
+  await client.page.keyboard.press("Escape");
+  return directory;
+}
+
+async function inboxCopy(client, defaultPath) {
   const inbox = join(client.home, "LAN-Inbox");
   const destination = join(inbox, projectId);
   await mkdir(destination, { recursive: true });
   const file = join(destination, "lecture.txt");
   await writeFile(file, "local course material\n");
-  await client.app.evaluate(({ dialog }, folder) => {
-    dialog.showOpenDialog = async (window, options) => {
-      globalThis.syncDialogDefault = options.defaultPath;
-      return { canceled: false, filePaths: [folder] };
-    };
-  }, inbox);
+  await pick(client, inbox);
   await button(client, "同步到本机").click();
   const feedback = client.page.locator("#sync-feedback");
   await feedback.filter({ hasText: /^这个位置和资料收件箱重叠/ }).waitFor();
-  assert.equal(await client.app.evaluate(() => globalThis.syncDialogDefault), join(client.home, "LAN-Workspaces"));
+  assert.equal(await client.app.evaluate(() => globalThis.pickerDefault), defaultPath);
   assert.deepEqual(await readdir(destination), ["lecture.txt"]);
   assert.equal(await readFile(file, "utf8"), "local course material\n");
 }
@@ -103,6 +123,7 @@ async function commit(path, contents) {
 }
 
 async function gitWorkflow(a, b) {
+  const defaultPath = await configureWorkspace(a);
   const plain = join(local, "普通本机文件夹");
   await mkdir(plain);
   await writeFile(join(plain, "README.md"), "plain folder contents\n");
@@ -110,8 +131,9 @@ async function gitWorkflow(a, b) {
   assert.deepEqual(await readdir(plain), ["README.md"]);
   await button(b, "Audit project").waitFor({ timeout: 30000 });
   await button(b, "Audit project").click();
-  await inboxCopy(a);
-  const first = await clone(a, join(local, "clones-a"));
+  await inboxCopy(a, defaultPath);
+  const first = await clone(a, join(local, "clones-a"), defaultPath);
+  assert.equal(JSON.parse(await readFile(join(a.profile, "connection.json"), "utf8")).workspaceDirectory, defaultPath);
   const second = await clone(b, join(local, "clones-b"));
   const revision = await commit(first, "first client update\n");
   await button(a, "推送提交").click();
@@ -130,7 +152,7 @@ async function gitWorkflow(a, b) {
   await rename(second, join(local, "moved-checkout"));
   await button(b, "刷新").click();
   assert.equal(await readFile(join(await clone(b, join(local, "recovered-b")), "README.md"), "utf8"), "first client update\n");
-  console.log("App UI: both clients, default code folder, inbox protection, clone, push, dirty pull protection, pull, Studio update, moved clone recovered.");
+  console.log("App UI: saved sync folder across reload and one-time override, inbox protection, clone, push, pull, and Studio update.");
 }
 
 async function committedProject(client) {

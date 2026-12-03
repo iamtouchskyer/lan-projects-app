@@ -5,7 +5,7 @@ import { dirname, join, posix } from "node:path";
 import { parse, stringify } from "smol-toml";
 import { environment, quote, run } from "./process.mjs";
 import { projectLinkFields, remote } from "./projects.mjs";
-import { copyWorkspace, workspacesDirectory } from "./workspace-copy.mjs";
+import { copyWorkspace } from "./workspace-copy.mjs";
 
 const gitEnvironment = {
   ...environment,
@@ -193,12 +193,12 @@ export class Sync {
     }
   }
 
-  copy(id, folder = workspacesDirectory) {
+  copy(id, folder) {
     return this.operation(id, async () => {
-      const { server, profile } = await this.projects.config();
+      const { server, profile, workspaceDirectory } = await this.projects.config();
       const project = this.projects.get(id);
       if (await this.local(server, project)) throw new Error("这个项目已有本机工作副本。");
-      const path = await copyWorkspace(folder, project, profile.inboxes, origin(project, server), git);
+      const path = await copyWorkspace(folder ?? workspaceDirectory, project, profile.inboxes, origin(project, server), git);
       await this.remember(server, project, path);
       return path;
     });
