@@ -11,6 +11,9 @@ import { themes } from "./themes.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const vendor = join(here, "../vendor");
+if (!app.commandLine.hasSwitch("user-data-dir")) {
+  app.setPath("userData", join(app.getPath("appData"), "LAN Projects"));
+}
 let window;
 let harness;
 let appearance;
@@ -152,7 +155,7 @@ function syncActions(projects, sync) {
 
 function createWindow() {
   window = new BrowserWindow({
-    title: "LAN Projects",
+    title: app.getName(),
     width: 1220, height: 820, minWidth: 760, minHeight: 600,
     backgroundColor: themes[appearance.get().theme].canvas,
     titleBarStyle: "hiddenInset",

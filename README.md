@@ -1,12 +1,12 @@
-# LAN Projects
+# Portside
 
-LAN Projects is a macOS desktop client for the private Git workspaces on the LAN host. The registered project list comes from Studio over SSH. Selecting a project shows its Git branch and checkout status, media count, local inbox, and development URL. Imports use the existing verified LAN importer.
+Portside is a macOS desktop client for private Git workspaces on the LAN host. The registered project list comes from Studio over SSH. Selecting a project shows its Git branch and checkout status, media count, local inbox, and development URL. Imports use the existing verified LAN importer.
 
 The DeepSeek panel uses the installed DeepSeek Harness through ACP. Each project opens its own session context with its LAN checkout, Git origin, and media path. Prompts can use those paths to manage the selected project's remote workspace over SSH. Tool permission requests from DSH open a native dialog. The app turns off DeepSeek Harness session-log and telemetry uploads for these sessions. The configured model still receives the prompt and the tool context needed to answer it.
 
 ## Using the app
 
-On an Apple Silicon Mac, open the disk image from [Releases](https://github.com/iamtouchskyer/lan-projects-app/releases/latest) and drag LAN Projects into Applications. In **连接设置**, enter your SSH target, the absolute path to the project registry on the host, and optionally the path to your `dsh` executable. An existing `~/.config/lan-project/config.toml` supplies the initial connection.
+On an Apple Silicon Mac, open the disk image from [Releases](https://github.com/iamtouchskyer/lan-projects-app/releases/latest) and drag Portside into Applications. In **连接设置**, enter your SSH target, the absolute path to the project registry on the host, and optionally the path to your `dsh` executable. An existing `~/.config/lan-project/config.toml` supplies the initial connection.
 
 On another Mac, authorize that machine's SSH key on the LAN host and verify the host key. Install or sign in to DeepSeek Harness on that machine. The App finds `~/bin/dsh`, `~/.local/bin/dsh`, or a supported system location. An executable elsewhere can be selected by absolute path in Connection Settings. Material imports use Python 3.11 or later. A reclaim-enabled inbox uses `lsof` to check for active writers. Studio stores the private Git origin and shared materials.
 
@@ -17,6 +17,8 @@ The app opens on the project management view with DeepSeek collapsed. The Studio
 Each DeepSeek turn shows its current phase and keeps tool activity in one expandable summary. Reply text appears as the harness sends it. Completed replies use Markdown formatting. Scrolling up pauses automatic scrolling, and **回到最新** (**Jump to latest**) returns to the current reply.
 
 Open **外观与语言** (**Appearance & language**) in the sidebar for the app language and theme. Choose Simplified Chinese or English, and switch between Light, Dark, Botanical Garden, Golden Hour, Ocean Depths, and Midnight Galaxy. Choices take effect immediately and are saved on this Mac, including when Studio is offline.
+
+Portside uses the connection settings, appearance, and checkout links from the earlier LAN Projects installation. Its short opening animation follows the active theme and respects the macOS Reduce Motion setting.
 
 ## Prepare a LAN host
 
@@ -43,6 +45,7 @@ Run the clean-profile check, then the live check with an authorized LAN profile 
 
 ```bash
 node test/fresh.mjs
+node test/startup.mjs
 node test/appearance.mjs
 node test/chat.mjs
 node test/live.mjs

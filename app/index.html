@@ -1,24 +1,34 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" class="launch-pending">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'">
-  <title>LAN Projects</title>
+  <title>Portside</title>
   <link rel="icon" href="../assets/icon.png">
   <link rel="stylesheet" href="themes.css">
   <link rel="stylesheet" href="app.css">
   <link rel="stylesheet" href="chat.css">
   <link rel="stylesheet" href="appearance.css">
+  <link rel="stylesheet" href="startup.css">
   <script type="module" src="renderer.mjs"></script>
 </head>
 <body>
-  <header class="titlebar" aria-hidden="true">LAN Projects</header>
+  <header class="titlebar" aria-hidden="true">Portside</header>
+  <div id="startup" class="startup" aria-hidden="true" hidden>
+    <div class="startup-brand">
+      <div class="startup-mark">
+        <div class="startup-orbit"></div>
+        <img src="../assets/icon.png" width="112" height="112" alt="">
+      </div>
+      <strong>Portside</strong>
+    </div>
+  </div>
   <div class="shell">
     <aside class="sidebar" aria-label="项目导航" data-i18n-label="navProjects">
       <div class="brand">
         <img src="../assets/icon.png" width="32" height="32" alt="">
-        <div><strong>LAN Projects</strong><small data-i18n="workspace">项目工作台</small></div>
+        <div><strong>Portside</strong><small data-i18n="workspace">项目工作台</small></div>
       </div>
       <div class="nav-title"><span data-i18n="projects">项目</span><button id="refresh" type="button" class="quiet" title="重新读取项目登记表" data-i18n-title="refreshTitle" data-i18n="refresh">刷新</button></div>
       <nav id="projects" aria-label="局域网项目" data-i18n-label="lanProjects"><p class="nav-empty" data-i18n="readingRegistry">正在读取登记表…</p></nav>

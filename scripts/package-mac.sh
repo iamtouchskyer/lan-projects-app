@@ -1,11 +1,12 @@
 #!/bin/sh
 set -eu
 
-electron-packager . 'LAN Projects' --platform=darwin --arch=arm64 --out=dist \
+product=$(node -p "require('./package.json').productName")
+electron-packager . "$product" --platform=darwin --arch=arm64 --out=dist \
   --icon=assets/icon.icns --app-bundle-id=local.lan-projects.desktop \
   --ignore='^/dist' --ignore='^/test' --ignore='^/design' --no-asar --overwrite
 
-app="$PWD/dist/LAN Projects-darwin-arm64/LAN Projects.app"
+app="$PWD/dist/$product-darwin-arm64/$product.app"
 cmp assets/icon.icns "$app/Contents/Resources/electron.icns"
 test -f "$app/Contents/Resources/app/vendor/lan-project/scripts/lan_import.py"
 test -f "$app/Contents/Resources/app/node_modules/zod/package.json"

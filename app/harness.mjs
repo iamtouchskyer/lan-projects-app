@@ -9,7 +9,7 @@ import { findHarness, projectContext } from "./projects.mjs";
 
 function instructions(server, project) {
   return [
-    `# ${project.name} · LAN Projects`,
+    `# ${project.name} · Portside`,
     "The source of truth is the selected project's remote checkout. This local directory holds session context.",
     ...projectContext(server, project),
     "Read, edit, and test the selected project over SSH. Follow the remote repo's instructions and use separate worktrees for concurrent edits.",

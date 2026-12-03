@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { _electron } from "playwright";
 import { Projects } from "../app/projects.mjs";
+import { executablePath } from "./app-binary.mjs";
 
 const baseline = await new Projects("/dev/null", "").load();
 const initial = baseline.projects[0];
@@ -17,8 +18,7 @@ const args = [
 
 const application = await _electron.launch({
   args,
-  executablePath: process.env.LAN_TEST_BINARY || join(process.cwd(),
-    "dist/LAN Projects-darwin-arm64/LAN Projects.app/Contents/MacOS/LAN Projects"),
+  executablePath,
   env: process.env,
 });
 

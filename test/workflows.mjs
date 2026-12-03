@@ -7,6 +7,7 @@ import { _electron } from "playwright";
 import { quote, run } from "../app/process.mjs";
 import { remote } from "../app/projects.mjs";
 import { git } from "../app/sync.mjs";
+import { executablePath } from "./app-binary.mjs";
 
 const registry = process.env.LAN_TEST_WORKFLOW_REGISTRY;
 const ssh = process.env.LAN_TEST_WORKFLOW_SSH;
@@ -31,7 +32,7 @@ async function openClient(name) {
   const profile = join(local, name, "profile");
   const app = await _electron.launch({
     args: ["--verify-window", "--user-data-dir=" + profile],
-    executablePath: join(process.cwd(), "dist/LAN Projects-darwin-arm64/LAN Projects.app/Contents/MacOS/LAN Projects"),
+    executablePath,
     env: { ...process.env, HOME: home },
   });
   const client = { app, home, profile, page: await app.firstWindow(), errors: [] };

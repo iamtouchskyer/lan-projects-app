@@ -4,14 +4,13 @@ import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative } from "node:path";
 import { _electron } from "playwright";
+import { executablePath as sourceBinary } from "./app-binary.mjs";
 
 const scratch = await mkdtemp(join(tmpdir(), "lan-projects-fresh-"));
 let application;
 try {
   const home = join(scratch, "home");
   await mkdir(home);
-  const sourceBinary = process.env.LAN_TEST_BINARY || join(process.cwd(),
-    "dist/LAN Projects-darwin-arm64/LAN Projects.app/Contents/MacOS/LAN Projects");
   const sourceBundle = dirname(dirname(dirname(sourceBinary)));
   const installed = join(scratch, basename(sourceBundle));
   execFileSync("/usr/bin/ditto", [sourceBundle, installed]);

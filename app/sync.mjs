@@ -118,7 +118,7 @@ async function publishFolder(server, id, title, source, links) {
     const modes = await git(snapshot, ["ls-files", "--format=%(objectmode)"]);
     if (modes.split("\n").includes("160000")) throw new Error(t("separateRepos"));
     await git(snapshot, [
-      "-c", "user.name=LAN Projects", "-c", "user.email=lan-projects@localhost",
+      "-c", "user.name=Portside", "-c", "user.email=lan-projects@localhost",
       "-c", "core.hooksPath=/dev/null", "commit", "--no-gpg-sign", "--allow-empty", "-m", "Import local folder",
     ], false, 240_000);
     const commit = await git(snapshot, ["rev-parse", "HEAD"]);

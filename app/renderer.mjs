@@ -2,6 +2,7 @@ import { createChat } from "./chat.mjs";
 import { SyncPanel } from "./sync-panel.mjs";
 import { projectLinksPanel } from "./project-links.mjs";
 import { appearanceControls } from "./appearance-controls.mjs";
+import { startLaunch } from "./startup.mjs";
 import { ipcMessage, t } from "./locale.mjs";
 import { setMessage, setText as set } from "./view-text.mjs";
 
@@ -290,5 +291,6 @@ await appearanceControls(api, () => {
   paintWorktrees(state.worktrees);
   chat.paint();
 });
+startLaunch();
 refresh();
 setInterval(() => refresh(true), 20_000);

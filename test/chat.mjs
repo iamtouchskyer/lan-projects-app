@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { _electron } from "playwright";
 import { quote } from "../app/process.mjs";
 import { Projects } from "../app/projects.mjs";
+import { executablePath } from "./app-binary.mjs";
 
 const scratch = await mkdtemp(join(tmpdir(), "lan-chat-check-"));
 const profile = join(scratch, "profile");
@@ -21,8 +22,7 @@ async function start() {
   await mkdir(profile);
   await writeFile(join(profile, "connection.json"), JSON.stringify({ server: connection.server, dsh: executable }));
   app = await _electron.launch({
-    executablePath: process.env.LAN_TEST_BINARY || join(process.cwd(),
-      "dist/LAN Projects-darwin-arm64/LAN Projects.app/Contents/MacOS/LAN Projects"),
+    executablePath,
     args: ["--verify-window", "--user-data-dir=" + profile],
     env: { ...process.env, LAN_TEST_CHAT_CONTROL: scratch },
   });

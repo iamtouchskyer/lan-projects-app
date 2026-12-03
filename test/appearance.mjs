@@ -4,11 +4,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { _electron } from "playwright";
 import { themes } from "../app/themes.mjs";
+import { executablePath } from "./app-binary.mjs";
 
 const scratch = await mkdtemp(join(tmpdir(), "lan-appearance-"));
 const home = join(scratch, "home");
-const executablePath = process.env.LAN_TEST_BINARY || join(process.cwd(),
-  "dist/LAN Projects-darwin-arm64/LAN Projects.app/Contents/MacOS/LAN Projects");
 let application;
 
 async function launch() {

@@ -1,0 +1,106 @@
+.launch-pending body { background: transparent; }
+.launch-pending .titlebar, .launch-pending .shell { visibility: hidden; }
+
+.startup {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 42% 42%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 49%),
+    radial-gradient(ellipse at 63% 63%, color-mix(in srgb, var(--online) 12%, transparent), transparent 44%),
+    var(--canvas);
+  animation: startup-reveal 1.5s ease both;
+}
+
+.startup::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 44px 44px;
+  background-position: center;
+  mask-image: radial-gradient(ellipse 42% 48% at center, #000, transparent);
+  opacity: .46;
+}
+
+.startup-brand {
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+}
+
+.startup-mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 168px;
+  aspect-ratio: 1;
+}
+
+.startup-mark img {
+  width: 112px;
+  height: 112px;
+  filter: drop-shadow(0 10px 24px color-mix(in srgb, var(--accent) 36%, transparent));
+  animation: startup-mark .62s cubic-bezier(.2, .75, .2, 1) both;
+}
+
+.startup-orbit {
+  position: absolute;
+  inset: 0;
+  border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent);
+  border-radius: 50%;
+  animation: startup-orbit 1.3s .15s cubic-bezier(.18, .64, .3, 1) both;
+}
+
+.startup-orbit::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: calc(50% - 4px);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 20px var(--accent);
+}
+
+.startup strong {
+  color: var(--ink);
+  font-size: 34px;
+  font-weight: 720;
+  line-height: 1.1;
+  letter-spacing: -.04em;
+  animation: startup-wordmark .48s .34s cubic-bezier(.2, .7, .3, 1) both;
+}
+
+@keyframes startup-reveal {
+  0%, 74% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.025); }
+}
+
+@keyframes startup-mark {
+  from { opacity: 0; transform: translateY(8px) scale(.8); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes startup-orbit {
+  from { opacity: 0; transform: rotate(-112deg) scale(.84); }
+  38% { opacity: 1; }
+  to { opacity: 1; transform: rotate(38deg); }
+}
+
+@keyframes startup-wordmark {
+  from { opacity: 0; transform: translateY(9px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .startup, .startup * { animation: none; }
+}
